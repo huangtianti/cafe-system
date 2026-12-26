@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cafe</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="login.css">
+  <script type="module" src="login.js"></script>
+</head>
+<body>
+  <div class="krama"></div>
+  <main>
+    <div class="language"></div>
+    <h1 data-cafe-name></h1>
+    <p class="subtitle" data-text="staffLogin"></p>
+
+    <form id="login-form">
+      <label for="username" data-text="username"></label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+
+      <label for="password" data-text="password"></label>
+      <div class="password">
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="show-password" type="button" data-text="showPassword" aria-controls="password"></button>
+      </div>
+
+      <p id="problem" role="alert"></p>
+      <button class="button button-main" id="submit" data-text="logIn"></button>
+    </form>
+  </main>
+</body>
+</html>

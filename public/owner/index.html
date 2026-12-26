@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cafe</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/shared/staff.css">
+  <script type="module" src="/shared/staff.js"></script>
+</head>
+<body>
+  <header>
+    <div class="krama krama-strip"></div>
+    <div class="top-bar">
+      <span class="cafe" data-cafe-name></span>
+      <span class="role" data-text="owner"></span>
+      <span class="space"></span>
+      <div class="language"></div>
+      <span id="staff-name"></span>
+      <button class="button" id="log-out" type="button" data-text="logOut"></button>
+    </div>
+  </header>
+  <main>
+    <h1 data-text="welcome"></h1>
+    <p data-text="ownerComing"></p>
+    <nav class="screens" id="other-screens" hidden>
+      <h2 data-text="otherScreens"></h2>
+      <a href="/cashier/" data-text="cashier"></a>
+      <a href="/kitchen/" data-text="kitchen"></a>
+    </nav>
+  </main>
+</body>
+</html>

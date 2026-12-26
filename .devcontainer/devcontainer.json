@@ -1,0 +1,15 @@
+// Settings for GitHub Codespaces: a computer with Docker that starts the demo cafe.
+{
+  "name": "Cafe system",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  // Runs each time the codespace starts.
+  "postStartCommand": "bash scripts/start-demo.sh",
+  "waitFor": "postStartCommand",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "Cafe system", "onAutoForward": "openBrowser" }
+  }
+}

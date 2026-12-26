@@ -1,0 +1,24 @@
+{
+  "name": "cafe-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cafe ordering and management system",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"tests/*.test.js\"",
+    "create-owner": "node scripts/create-owner.js",
+    "sample-data": "node scripts/sample-data.js"
+  },
+  "dependencies": {
+    "connect-pg-simple": "^10.0.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "helmet": "^9.0.0",
+    "pg": "^8.23.1"
+  }
+}
