@@ -35,7 +35,9 @@ function sentence({ action, details }) {
         ...orderName(details), percent: details.percent, amount: formatUsd(details.discountCents), reason: details.reason,
       });
     case 'order_cancelled':
-      return text('log_order_cancelled', { ...orderName(details), amount: formatUsd(details.totalCents), reason: details.reason });
+      return text(details.wasPaid ? 'log_paid_order_cancelled' : 'log_order_cancelled', { ...orderName(details), amount: formatUsd(details.totalCents), reason: details.reason });
+    case 'payment_undone':
+      return text('log_payment_undone', { ...orderName(details), amount: formatUsd(details.totalCents), reason: details.reason });
     case 'password_changed':
       return text('log_password_changed', { name: details.displayName });
     case 'staff_changed': {

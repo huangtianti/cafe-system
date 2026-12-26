@@ -29,7 +29,7 @@ async function load() {
   // Draw only when something changed, so a screen reader does not repeat itself.
   if (JSON.stringify([order, problem?.message]) !== before) draw();
 
-  const isFinished = ['served', 'cancelled'].includes(order?.status) || problem?.message === 'not_found';
+  const isFinished = order?.status === 'cancelled' || (order?.status === 'served' && order.isPaid) || problem?.message === 'not_found';
   // A phone in a pocket does not need news.
   if (!isFinished && document.visibilityState === 'visible') timer = setTimeout(load, FIVE_SECONDS);
 }
@@ -75,6 +75,13 @@ function draw() {
       element('span', {}, text('total')),
       element('strong', {}, formatUsd(order.totalCents)),
       element('small', {}, formatRiel(centsToRiel(order.totalCents, order.exchangeRate)))),
+    status !== 'cancelled' && element('p', { class: order.isPaid ? 'is-paid' : 'not-paid' }, text(order.isPaid ? 'paidThanks' : 'payHow')),
+    // Customers save the picture and open it in their bank app, or scan it with another phone.
+    // Not before the cafe has accepted the order.
+    !['waiting', 'cancelled'].includes(status) && !order.isPaid && order.khqrUrl && element('figure', {},
+      element('img', { src: order.khqrUrl, alt: 'KHQR' }),
+      element('a', { class: 'button', href: order.khqrUrl, download: true }, text('saveKhqr')),
+      element('figcaption', { class: 'help' }, text('khqrCustomerHelp'))),
     sent && element('a', { class: 'button more', href: `/t/${sent.tableCode}` }, text('orderMore')),
   ].filter(Boolean));
 }

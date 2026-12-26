@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { centsToRiel, formatRiel, formatUsd, parseUsd } from '../public/shared/money.js';
+import { centsToRiel, changeFor, discountOf, formatRiel, formatUsd, parseUsd } from '../public/shared/money.js';
 import { words } from '../public/shared/words.js';
 import { readConfig } from '../src/config.js';
 import { runMigrations } from '../src/services/migrations.js';
@@ -86,4 +86,55 @@ test('money: typed prices become whole cents', () => {
     assert.equal(parseUsd(typed), cents, typed);
   }
   for (const typed of ['', 'abc', '-1', '1.234', '1,5', '1e3', '.5']) assert.equal(parseUsd(typed), null, typed);
+});
+
+test('money: a discount is rounded to a whole cent', () => {
+  assert.equal(discountOf(225, 10), 23);
+  assert.equal(discountOf(225, 0), 0);
+  assert.equal(discountOf(225, 100), 225);
+});
+
+test('money: change in riel, or in dollars and riel', () => {
+  // price, dollars given, riel given, rate, change in riel, change with dollars first
+  for (const [totalCents, usdCents, riel, exchangeRate, inRiel, dollars, rest] of [
+    [225, 500, 0, 4000, 11_000, 200, 3000],
+    [225, 500, 0, 4100, 11_300, 200, 3100],
+    [225, 0, 10_000, 4000, 1000, 0, 1000],
+    [225, 200, 1000, 4000, 0, 0, 0],
+    [225, 200, 2000, 4000, 1000, 0, 1000],
+    [225, 0, 9200, 4100, 0, 0, 0], // $2.25 is 9,225 riel, shown as 9,200.
+    [250, 0, 10_300, 4100, 0, 0, 0], // 10,250 riel, shown as 10,300.
+    [100, 200, 0, 4110, 4100, 100, 0], // Exactly one dollar, also when riel is rounded down.
+    [100, 200, 0, 4050, 4100, 100, 0],
+    [225, 225, 0, 4000, 0, 0, 0],
+    [0, 0, 0, 4000, 0, 0, 0],
+  ]) {
+    const money = { totalCents, usdCents, riel, exchangeRate };
+    assert.deepEqual(changeFor({ ...money, useDollars: false }), { usdCents: 0, riel: inRiel }, JSON.stringify(money));
+    assert.deepEqual(changeFor({ ...money, useDollars: true }), { usdCents: dollars, riel: rest }, JSON.stringify(money));
+  }
+  assert.equal(changeFor({ totalCents: 225, usdCents: 200, riel: 900, exchangeRate: 4000 }), null);
+  assert.equal(changeFor({ totalCents: 250, usdCents: 0, riel: 10_200, exchangeRate: 4100 }), null);
+});
+
+test('money: the change is never more than 50 riel away from the exact amount', () => {
+  for (const exchangeRate of [3999, 4000, 4050, 4100, 4123]) {
+    for (let totalCents = 0; totalCents <= 1200; totalCents += 5) {
+      for (const [usdCents, riel] of [[0, 20_000], [500, 0], [1000, 700], [2000, 0]]) {
+        const exact = riel + ((usdCents - totalCents) * exchangeRate) / 100;
+        for (const useDollars of [true, false]) {
+          const change = changeFor({ totalCents, usdCents, riel, exchangeRate, useDollars });
+          if (!change) { assert.ok(exact < 50); continue; }
+          assert.ok(change.riel >= 0 && change.riel % 100 === 0 && change.usdCents % 100 === 0);
+          assert.ok(Math.abs((change.usdCents / 100) * exchangeRate + change.riel - exact) <= 50.01);
+        }
+      }
+    }
+  }
+});
+
+test('the browser may show the preview of a new photo, but nothing from other sites', async () => {
+  const rules = (await cafe.visitor().get('/login/')).headers.get('content-security-policy');
+  assert.match(rules, /default-src 'self';/);
+  assert.match(rules, /img-src 'self' blob:;/);
 });

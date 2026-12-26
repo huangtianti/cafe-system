@@ -3,6 +3,7 @@ import express, { Router } from 'express';
 import { isId, UserError } from '../services/checks.js';
 import { readLog } from '../services/log.js';
 import * as menu from '../services/menu.js';
+import { makeItemsCsv, makeOrdersCsv, readReport } from '../services/reports.js';
 import { changeCafePicture, changeSettings, getSettings } from '../services/settings.js';
 import * as tables from '../services/tables.js';
 import * as users from '../services/users.js';
@@ -82,6 +83,15 @@ export function ownerRoutes(pool) {
     });
     router.delete(`/settings/${kind}`, async (req, res) => {
       res.json(await changeCafePicture(pool, req.user, kind, null));
+    });
+  }
+
+  // Reports
+  router.get('/reports', async (req, res) => res.json(await readReport(pool, req.query)));
+  for (const [name, makeCsv] of [['orders', makeOrdersCsv], ['items', makeItemsCsv]]) {
+    router.get(`/reports/${name}.csv`, async (req, res) => {
+      const csv = await makeCsv(pool, req.query);
+      res.attachment(`${name}-${req.query.from}-to-${req.query.to}.csv`).send(csv);
     });
   }
 

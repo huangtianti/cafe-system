@@ -10,10 +10,11 @@ import * as cafe from './cafe.js';
 import * as log from './log.js';
 import * as menu from './menu.js';
 import * as options from './options.js';
+import * as reports from './reports.js';
 import * as staff from './staff.js';
 import * as tables from './tables.js';
 
-const sections = { menu, options, tables, staff, cafe, log };
+const sections = { menu, options, tables, staff, reports, cafe, log };
 const container = document.querySelector('#section');
 
 let shown = null; // { section, data }

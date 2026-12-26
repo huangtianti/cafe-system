@@ -11,6 +11,7 @@ export function browserRules({ cookieSecure }) {
       useDefaults: false,
       directives: {
         defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'blob:'], // "blob:" is the preview of a photo before it is saved.
         objectSrc: ["'none'"],
         baseUri: ["'none'"],
         formAction: ["'self'"],

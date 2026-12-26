@@ -49,5 +49,6 @@ const orderRow = (order, reload) => element('button', { type: 'button', class: `
   element('strong', {}, `#${order.number}`),
   element('time', {}, time.format(new Date(order.createdAt))),
   element('span', { class: 'table' }, orderTable(order)),
+  order.status !== 'cancelled' && element('span', { class: order.paidWith ? 'paid-mark' : 'day-status' }, text(order.paidWith ? 'paid' : 'notPaid')),
   element('span', { class: 'day-status' }, text(order.status === 'waiting' ? 'status_waiting_staff' : `status_${order.status}`)),
   element('span', { class: 'amount' }, formatUsd(order.totalCents)));

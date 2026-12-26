@@ -84,7 +84,8 @@ test('a customer order waits for the cashier, then goes through the kitchen', as
     order = await find(order.number);
     assert.equal(order.status, status);
   }
-  assert.ok(!(await openOrders()).some((one) => one.id === order.id));
+  // Served, but not paid yet: the cashier still has to see it.
+  assert.ok((await openOrders()).some((one) => one.id === order.id));
   const { rows: [times] } = await cafe.pool.query(
     `SELECT accepted_at <= preparing_at AND preparing_at <= ready_at AND ready_at <= served_at AS "inOrder" FROM orders WHERE id = $1`, [order.id]);
   assert.equal(times.inOrder, true);
@@ -208,7 +209,7 @@ test('cancelling needs a reason, is logged, and is the end of the order', async 
   await cancel({ version: 1, reason: 'Nobody at the table' });
   const after = await find(order.number);
   assert.deepEqual([after.status, after.cancelReason], ['cancelled', 'Nobody at the table']);
-  assert.deepEqual((await lastLog()).details, { number: order.number, day: order.day, totalCents: 650, reason: 'Nobody at the table' });
+  assert.deepEqual((await lastLog()).details, { number: order.number, day: order.day, totalCents: 650, reason: 'Nobody at the table', wasPaid: false });
   await move('cashier', after, 'new', 409);
   await cancel({ version: 2, reason: 'again' }, 409);
 
@@ -219,10 +220,12 @@ test('cancelling needs a reason, is logged, and is the end of the order', async 
   assert.ok(!JSON.stringify(seen).includes('Nobody') && !('createdBy' in seen) && !('discountReason' in seen));
 });
 
-test('a served order cannot be cancelled', async () => {
+test('only the owner can cancel a served order', async () => {
   const order = await cashierOrder();
   for (const status of ['preparing', 'ready', 'served']) await move('kitchen', await find(order.number), status);
-  await send('cashier', 'PUT', `/staff/orders/${order.id}/cancel`, { version: 4, reason: 'x' }, 409);
+  await send('cashier', 'PUT', `/staff/orders/${order.id}/cancel`, { version: 4, reason: 'x' }, 403);
+  await send('owner', 'PUT', `/staff/orders/${order.id}/cancel`, { version: 4, reason: 'left without paying' });
+  assert.equal((await find(order.number)).status, 'cancelled');
 });
 
 test('orders of another day', async () => {

@@ -2,7 +2,7 @@
 // What staff do with an order later is in staff-orders.js.
 import { MAX_LINES, MAX_NOTE, MAX_QUANTITY, readLine } from '../../public/shared/order-line.js';
 import { inTransaction } from '../db.js';
-import { checkId, checkIds, checkList, checkNote, checkNumber, firstRow, isCode, UserError } from './checks.js';
+import { checkId, checkIds, checkList, checkNote, checkNumber, firstRow, isCode, isId, UserError } from './checks.js';
 import { readCustomerMenu } from './menu.js';
 import { getSettings } from './settings.js';
 
@@ -99,6 +99,34 @@ export async function addOrderItem(db, orderId, { item, choices, quantity, total
   }
 }
 
+// ---- Changing ----
+
+// Locks an order, so two people cannot change it at the same moment. Refuses
+// when the screen showed an old version. "data" holds the version on the screen.
+export async function lockOrder(db, id, data) {
+  if (!isId(id)) throw new UserError(400, 'bad_field', 'id');
+  const version = checkNumber(data, 'version', 1, 2_147_483_647);
+  const order = firstRow(await db.query(
+    `SELECT id, version, number, day::text, status, total_cents AS "totalCents",
+            discount_cents AS "discountCents", discount_percent AS "discountPercent",
+            exchange_rate AS "exchangeRate", payment_id AS "paymentId"
+     FROM orders WHERE id = $1 FOR UPDATE`,
+    [id],
+  ));
+  if (order.version !== version) throw new UserError(409, 'order_changed');
+  return order;
+}
+
+// Every change to one order goes through here.
+export function changeOrder(pool, id, data, work) {
+  return inTransaction(pool, async (db) => {
+    const order = await lockOrder(db, id, data);
+    await work(db, order);
+    await db.query('UPDATE orders SET version = version + 1 WHERE id = $1', [id]);
+    return { id };
+  });
+}
+
 // ---- Reading ----
 
 // Everything about some orders. "condition" is fixed SQL from our own code.
@@ -111,6 +139,7 @@ export async function readOrders(db, condition, values) {
             o.discount_percent AS "discountPercent", o.discount_cents AS "discountCents",
             o.discount_reason AS "discountReason", o.cancel_reason AS "cancelReason",
             o.created_at AS "createdAt",
+            p.method AS "paidWith", p.taken_by AS "paidTo", -- Both are empty when the order is not paid.
             -- How long the staff have had this order. Counted here, because the clock of a tablet can be wrong.
             floor(extract(epoch FROM now() - COALESCE(o.accepted_at, o.created_at)) / 60)::int AS minutes,
             -- The cashier changed it after the kitchen last touched it.
@@ -121,14 +150,15 @@ export async function readOrders(db, condition, values) {
                'totalCents', i.total_cents, 'note', i.note,
                'options', COALESCE((
                  SELECT json_agg(json_build_object(
-                   'nameEn', p.name_en, 'nameKm', p.name_km,
-                   'group', json_build_object('nameEn', p.group_name_en, 'nameKm', p.group_name_km)
-                 ) ORDER BY p.id)
-                 FROM order_item_options p WHERE p.order_item_id = i.id
+                   'nameEn', c.name_en, 'nameKm', c.name_km,
+                   'group', json_build_object('nameEn', c.group_name_en, 'nameKm', c.group_name_km)
+                 ) ORDER BY c.id)
+                 FROM order_item_options c WHERE c.order_item_id = i.id
                ), '[]')
              ) ORDER BY i.id)
              FROM order_items i WHERE i.order_id = o.id) AS items
-     FROM orders o WHERE ${condition} ORDER BY o.id`,
+     FROM orders o LEFT JOIN payments p ON p.id = o.payment_id
+     WHERE ${condition} ORDER BY o.id`,
     values,
   );
   return rows;
@@ -139,6 +169,10 @@ export async function readCustomerOrder(pool, code) {
   if (!isCode(code)) throw new UserError(404, 'not_found');
   const [order] = await readOrders(pool, 'o.code = $1', [code]);
   if (!order) throw new UserError(404, 'not_found');
+  const { khqrUrl } = await getSettings(pool);
+  const isPaid = Boolean(order.paidWith);
   const { number, tableName, isTakeaway, status, note, exchangeRate, totalCents, discountCents, createdAt, items } = order;
-  return { number, tableName, isTakeaway, status, note, exchangeRate, totalCents, discountCents, createdAt, items };
+  return {
+    number, tableName, isTakeaway, status, note, exchangeRate, totalCents, discountCents, createdAt, items, isPaid, khqrUrl,
+  };
 }

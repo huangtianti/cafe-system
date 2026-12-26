@@ -1,6 +1,6 @@
 # Cafe system
 
-A cafe ordering and management system. This version has Phase A (setup, database and login), Phase B (owner menu management), Phase C (customer menu and ordering) and Phase D (cashier and kitchen screens).
+A cafe ordering and management system. This version has Phase A (setup, database and login), Phase B (owner menu management), Phase C (customer menu and ordering), Phase D (cashier and kitchen screens) and Phase E (payments and reports).
 
 ## Run it on GitHub (no installation)
 
@@ -95,8 +95,11 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 9. **Order status:** a customer's order goes `waiting` → `new` (accepted) → `preparing` → `ready` → `served`. A cashier's own order starts at `new`. The allowed steps are in `NEXT_STATUS` in `src/services/staff-orders.js`. The customer's page asks for news every 5 seconds.
 10. **Cashier and kitchen:** `public/shared/board.js` asks for the open orders every 3 seconds and plays the sound. Each order has a version number that goes up with every change. If two people change the same order, the second one is told to look again.
 11. **Discounts and cancelled orders** need a reason, and both are written in the owner's activity log. The owner sets the largest cashier discount in Cafe details.
-12. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
-13. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
+12. **Payments:** the cashier types the dollars and riel, and the screen shows the change. The server counts it again in `src/services/payments.js` with `changeFor` from `public/shared/money.js`. A payment can pay for several orders of one table. For KHQR, the cashier checks the bank app and confirms by hand.
+13. **Paid orders** cannot be edited or discounted. Only the owner can cancel one (this saves a refund) or undo a wrong payment.
+14. **Reports:** money belongs to the day it was paid, and a refund to the day it was given back. So the sales of an old day never change.
+15. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
+16. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
 
 | Folder | What is inside |
 | --- | --- |
@@ -118,9 +121,10 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 ## Common changes
 
 - **Change a word on a screen:** edit `public/shared/words.js`, in both languages.
-- **Change the database:** add a new file, such as `db/migrations/005_customer_name.sql`. Never edit a file that has already run.
+- **Change the database:** add a new file, such as `db/migrations/006_customer_name.sql`. Never edit a file that has already run.
 - **Change the login or order limits:** edit `loginLimits` or `orderLimits` in `src/middleware/security.js`.
 - **Change the cafe's name, color, logo or exchange rate:** use Cafe details on the owner screen.
+- **Add a payment API later:** check the bank's message in a new file, then save the payment with `savePayment` in `src/services/payments.js`.
 - **Add a field to a form:** add it to the `fields` list in the section file, check it in the file in `src/services`, and add a column with a new migration.
 
 ## If something goes wrong

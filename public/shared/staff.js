@@ -16,6 +16,7 @@ document.querySelector('#log-out').addEventListener('click', async () => {
 try {
   const [me] = await Promise.all([api('/api/auth/me'), showCafeName()]);
   document.querySelector('#staff-name').textContent = me.displayName;
+  document.body.dataset.role = me.role; // Some buttons are only for the owner.
   // Only the owner may open the other screens.
   const otherScreens = document.querySelector('#other-screens');
   if (otherScreens) otherScreens.hidden = me.role !== 'owner';

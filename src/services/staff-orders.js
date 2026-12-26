@@ -2,10 +2,10 @@
 // edit them, give a discount and cancel.
 import { MAX_LINES, MAX_NOTE, MAX_QUANTITY } from '../../public/shared/order-line.js';
 import { discountOf } from '../../public/shared/money.js';
-import { inTransaction } from '../db.js';
-import { checkId, checkList, checkNote, checkNumber, checkText, firstRow, isId, UserError } from './checks.js';
+import { checkDate, checkId, checkList, checkNote, checkNumber, checkText, isId, UserError } from './checks.js';
 import { addToLog } from './log.js';
-import { addOrderItem, checkTotal, priceNewLines, readOrders } from './orders.js';
+import { addOrderItem, changeOrder, checkTotal, priceNewLines, readOrders } from './orders.js';
+import { saveRefund } from './payments.js';
 import { getSettings } from './settings.js';
 import { findTableById } from './tables.js';
 
@@ -20,44 +20,19 @@ const NEXT_STATUS = {
 };
 const TIME_COLUMN = { new: 'accepted_at', preparing: 'preparing_at', ready: 'ready_at', served: 'served_at' };
 
-export const readOpenOrders = (pool) => (
-  readOrders(pool, `o.status IN ('waiting', 'new', 'preparing', 'ready')`, [])
-);
+// Orders that still need work: not served yet, or not paid yet.
+export const readOpenOrders = (pool) => readOrders(pool, `
+  o.status IN ('waiting', 'new', 'preparing', 'ready') OR (o.status = 'served' AND o.payment_id IS NULL)`, []);
 
 // "day" is a date such as 2026-12-31. Without it: today.
 export async function readOrdersOfDay(pool, day = null) {
-  if (day !== null && !isDate(day)) throw new UserError(400, 'bad_field', 'day');
-  return readOrders(pool, 'o.day = COALESCE($1::date, current_date)', [day]);
-}
-
-function isDate(value) {
-  if (typeof value !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value); // Not February 31.
+  return readOrders(pool, 'o.day = COALESCE($1::date, current_date)', [day === null ? null : checkDate(day, 'day')]);
 }
 
 export async function readOrderById(pool, id) {
   const [order] = await readOrders(pool, 'o.id = $1', [id]);
   if (!order) throw new UserError(404, 'not_found');
   return order;
-}
-
-// Every change goes through here. It locks the order, so two people cannot
-// change it at the same moment, and refuses when the screen showed an old version.
-function changeOrder(pool, id, data, work) {
-  const version = checkNumber(data, 'version', 1, 2_147_483_647);
-  return inTransaction(pool, async (db) => {
-    const order = firstRow(await db.query(
-      `SELECT id, version, number, day::text, status, total_cents AS "totalCents",
-              discount_cents AS "discountCents", discount_percent AS "discountPercent"
-       FROM orders WHERE id = $1 FOR UPDATE`,
-      [id],
-    ));
-    if (order.version !== version) throw new UserError(409, 'order_changed');
-    await work(db, order);
-    await db.query('UPDATE orders SET version = version + 1 WHERE id = $1', [id]);
-    return { id };
-  });
 }
 
 export function changeStatus(pool, user, id, data) {
@@ -89,6 +64,7 @@ export async function editOrder(pool, user, id, data) {
 
   return changeOrder(pool, id, data, async (db, order) => {
     if (!['waiting', 'new', 'preparing'].includes(order.status)) throw new UserError(409, 'order_changed');
+    if (order.paymentId) throw new UserError(409, 'order_paid');
 
     // Lines that stay keep their old price, also when the menu has changed.
     const { rows: oldItems } = await db.query(
@@ -128,6 +104,7 @@ export function giveDiscount(pool, user, id, data) {
 
   return changeOrder(pool, id, data, async (db, order) => {
     if (order.status === 'cancelled') throw new UserError(409, 'order_changed');
+    if (order.paymentId) throw new UserError(409, 'order_paid');
     const { maxDiscountPercent } = await getSettings(db);
     if (user.role !== 'owner' && percent > maxDiscountPercent) {
       throw new UserError(403, 'discount_too_large', 'percent');
@@ -145,16 +122,20 @@ export function giveDiscount(pool, user, id, data) {
   });
 }
 
+// Cancelling a paid order also records the refund.
 export function cancelOrder(pool, user, id, data) {
   const reason = checkText(data, 'reason', MAX_NOTE);
   return changeOrder(pool, id, data, async (db, order) => {
-    if (['served', 'cancelled'].includes(order.status)) throw new UserError(409, 'order_changed');
+    if (order.status === 'cancelled') throw new UserError(409, 'order_changed');
+    // A cashier could keep the money of such an order.
+    if ((order.paymentId || order.status === 'served') && user.role !== 'owner') throw new UserError(403, 'owner_only');
+    if (order.paymentId) await saveRefund(db, user, order, reason);
     await db.query(
       `UPDATE orders SET status = 'cancelled', cancel_reason = $2, cancelled_at = now() WHERE id = $1`,
       [id, reason],
     );
     await addToLog(db, user, 'order_cancelled', {
-      number: order.number, day: order.day, totalCents: order.totalCents, reason,
+      number: order.number, day: order.day, totalCents: order.totalCents, reason, wasPaid: Boolean(order.paymentId),
     });
   });
 }

@@ -90,3 +90,9 @@ a.button { color: inherit; text-decoration: none; }
 .order-note { margin-top: 12px; }
 .more { display: grid; place-items: center; margin-top: 28px; }
 .discount { display: flex; justify-content: space-between; margin-top: 12px; }
+
+.is-paid, .not-paid { margin-top: 16px; padding: 10px 14px; border-radius: 8px; background: var(--page); font-weight: 500; }
+.is-paid { background: #d9f0df; color: #14532d; }
+figure { display: grid; justify-items: center; gap: 12px; margin: 16px 0 0; text-align: center; }
+figure img { max-width: min(100%, 300px); }
+figure .button { display: grid; place-items: center; }

@@ -64,6 +64,15 @@ export const isId = (value) => Number.isInteger(value) && value > 0 && value <= 
 // Every price in the system: from $0 to $1,000.
 export const checkPrice = (data, field) => checkNumber(data, field, 0, 100_000);
 
+// A day such as 2026-12-31.
+export function checkDate(value, field) {
+  if (typeof value !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(value)) throw badField(field);
+  const date = new Date(`${value}T00:00:00Z`);
+  // JavaScript turns February 31 into March 3.
+  if (Number.isNaN(date.getTime()) || !date.toISOString().startsWith(value)) throw badField(field);
+  return value;
+}
+
 // Gives back the first row, or stops with "not found".
 export function firstRow({ rows }) {
   if (rows.length === 0) throw new UserError(404, 'not_found');

@@ -14,7 +14,7 @@ export function draw(settings) {
     { name: 'maxDiscountPercent', type: 'number', label: text('maxDiscount'), help: text('maxDiscountHelp') },
     { name: 'brandColor', type: 'color', label: text('brandColor') },
     { name: 'logoUrl', type: 'picture', label: text('logo') },
-    { name: 'khqrUrl', type: 'picture', label: text('khqr'), help: text('khqrHelp') },
+    { name: 'khqrUrl', type: 'picture', label: text('khqrPicture'), help: text('khqrHelp') },
   ], settings);
   const problem = element('p', { class: 'problem', role: 'alert' });
   const save = element('button', { class: 'button button-main' }, text('save'));

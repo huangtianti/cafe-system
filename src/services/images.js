@@ -17,14 +17,15 @@ const shapes = {
   photo: (image) => image.resize(800, 600, { fit: 'cover' }).webp({ quality: 78 }),
   logo: (image) => image.resize(400, 400, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 90 }),
   // A KHQR code must stay sharp and complete, or bank apps cannot read it.
-  khqr: (image) => image.resize(1000, 1400, { fit: 'inside', withoutEnlargement: true }).webp({ lossless: true }),
+  // Customers save it on their phones, and every phone can open a PNG.
+  khqr: (image) => image.resize(1000, 1400, { fit: 'inside', withoutEnlargement: true }).png(),
 };
 
 // Returns the name of the new file.
 export async function saveImage(data, shape) {
   if (!Buffer.isBuffer(data) || data.length === 0) throw new UserError(400, 'bad_picture');
   await mkdir(uploadsFolder, { recursive: true });
-  const fileName = `${randomUUID()}.webp`;
+  const fileName = `${randomUUID()}.${shape === 'khqr' ? 'png' : 'webp'}`;
   try {
     const image = sharp(data, { limitInputPixels: 60_000_000 }).autoOrient();
     const { format } = await image.metadata();

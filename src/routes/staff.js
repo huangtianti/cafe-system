@@ -4,6 +4,7 @@ import { requireRole } from '../middleware/auth.js';
 import { isId, UserError } from '../services/checks.js';
 import { readCustomerMenu } from '../services/menu.js';
 import { addOrder, findSentOrder } from '../services/orders.js';
+import { takePayment, undoPayment } from '../services/payments.js';
 import { getSettings } from '../services/settings.js';
 import * as orders from '../services/staff-orders.js';
 import { findTableById, readTables } from '../services/tables.js';
@@ -48,6 +49,17 @@ export function staffRoutes(pool) {
   });
   router.put('/orders/:id/cancel', async (req, res) => {
     res.json(await orders.cancelOrder(pool, req.user, req.id, req.body));
+  });
+
+
+  // Money
+  router.get('/khqr', async (req, res) => {
+    const { khqrUrl } = await getSettings(pool);
+    res.json({ khqrUrl });
+  });
+  router.post('/payments', async (req, res) => res.json(await takePayment(pool, req.user, req.body)));
+  router.put('/orders/:id/undo-payment', requireRole('owner'), async (req, res) => {
+    res.json(await undoPayment(pool, req.user, req.id, req.body));
   });
 
   return router;

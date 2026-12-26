@@ -178,7 +178,9 @@ export function ask(question, actionLabel) {
 
 // Opens a form. "save" gets the values. If it throws an error, the form stays
 // open and shows it. "remove" is { question, run }, and adds a Delete button.
-export function openForm({ title, fields, values, save, remove, saveLabel = text('save'), cancelLabel = text('cancel') }) {
+export function openForm({
+  title, help, fields, values, save, remove, saveLabel = text('save'), cancelLabel = text('cancel'),
+}) {
   const built = buildFields(fields, values);
   const problem = element('p', { class: 'problem', role: 'alert' });
 
@@ -201,6 +203,7 @@ export function openForm({ title, fields, values, save, remove, saveLabel = text
     run(() => save(built.read()));
   } },
   element('h2', {}, title),
+  help && element('p', { class: 'form-help' }, help),
   built.nodes,
   problem,
   element('div', { class: 'dialog-buttons' },

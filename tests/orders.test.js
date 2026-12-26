@@ -113,7 +113,7 @@ test('the server counts the total and copies names, prices and rate', async () =
   }
   assert.deepEqual(rest, {
     number: sent.number, tableName: '7', isTakeaway: false, status: 'waiting', note: 'tissues',
-    exchangeRate: 4100, totalCents: 1245, discountCents: 0,
+    exchangeRate: 4100, totalCents: 1245, discountCents: 0, isPaid: false, khqrUrl: null,
     items: [
       { ...names('Latte'), quantity: 2, totalCents: 720, note: 'not too hot',
         options: [names('Large'), names('Extra 40'), names('Extra 20')] },
