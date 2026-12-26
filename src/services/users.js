@@ -1,4 +1,7 @@
-// Everything about staff accounts: finding them, logging in, saving them.
+// Everything about staff accounts: finding them, logging in, changing them.
+import { inTransaction } from '../db.js';
+import { checkText, checkYesNo, firstRow, UserError } from './checks.js';
+import { addToLog } from './log.js';
 import {
   checkPassword, hashPassword, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH,
 } from './passwords.js';
@@ -36,27 +39,82 @@ export async function findActiveUser(pool, id) {
   return rows[0] ?? null;
 }
 
-// Creates an account. If the username exists, it gets the new details.
-export async function saveUser(pool, { username, displayName, password, role }) {
-  const name = cleanUsername(username);
-  if (!/^[a-z0-9._-]{3,30}$/.test(name)) {
-    throw new Error('Username must be 3 to 30 characters: a-z, 0-9, dot, dash or underscore.');
-  }
-  if (!displayName?.trim()) throw new Error('Display name is empty.');
-  if (!ROLES.includes(role)) throw new Error(`Role must be one of: ${ROLES.join(', ')}.`);
-  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
-    throw new Error(`Password must have at least ${MIN_PASSWORD_LENGTH} characters.`);
-  }
+// ---- Managing accounts ----
 
-  const { rows } = await pool.query(
-    `INSERT INTO users (username, display_name, password_hash, role)
-     VALUES ($1, $2, $3, $4)
-     ON CONFLICT (username) DO UPDATE
-       SET display_name = $2, password_hash = $3, role = $4, is_active = true
-     RETURNING id`,
-    [name, displayName.trim(), await hashPassword(password), role],
-  );
-  // A new password logs the account out on every device.
-  await pool.query(`DELETE FROM sessions WHERE sess->>'userId' = $1`, [String(rows[0].id)]);
-  return name;
+function checkPasswordRules(data) {
+  const password = data?.password;
+  if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+    throw new UserError(400, 'bad_password', 'password');
+  }
+  return password;
+}
+
+function checkRole(data) {
+  if (!ROLES.includes(data?.role)) throw new UserError(400, 'bad_field', 'role');
+  return data.role;
+}
+
+export async function readStaff(pool) {
+  const { rows } = await pool.query(`
+    SELECT id, username, display_name AS "displayName", role, is_active AS "isActive"
+    FROM users ORDER BY is_active DESC, id`);
+  return rows;
+}
+
+// "changedBy" is the owner who does this. Scripts leave it out.
+export async function addUser(pool, data, changedBy) {
+  const username = cleanUsername(data?.username);
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new UserError(400, 'bad_username', 'username');
+  const displayName = checkText(data, 'displayName', 60);
+  const role = checkRole(data);
+  const passwordHash = await hashPassword(checkPasswordRules(data));
+
+  return inTransaction(pool, async (db) => {
+    const { rows } = await db.query(
+      `INSERT INTO users (username, display_name, password_hash, role)
+       VALUES ($1, $2, $3, $4) ON CONFLICT (username) DO NOTHING RETURNING id`,
+      [username, displayName, passwordHash, role],
+    );
+    if (rows.length === 0) throw new UserError(409, 'username_taken', 'username');
+    if (changedBy) await addToLog(db, changedBy, 'staff_added', { displayName, role });
+    return { id: rows[0].id };
+  });
+}
+
+export function changeUser(pool, id, data, changedBy) {
+  const displayName = checkText(data, 'displayName', 60);
+  const role = checkRole(data);
+  const isActive = checkYesNo(data, 'isActive');
+
+  return inTransaction(pool, async (db) => {
+    // Lock all owners first, so that two owners cannot close each other's account at once.
+    await db.query(`SELECT id FROM users WHERE role = 'owner' ORDER BY id FOR UPDATE`);
+    const old = firstRow(await db.query('SELECT role, is_active FROM users WHERE id = $1 FOR UPDATE', [id]));
+    await db.query(
+      'UPDATE users SET display_name = $2, role = $3, is_active = $4 WHERE id = $1',
+      [id, displayName, role, isActive],
+    );
+    const { rows } = await db.query(`SELECT 1 FROM users WHERE role = 'owner' AND is_active LIMIT 1`);
+    if (rows.length === 0) throw new UserError(409, 'last_owner');
+
+    if (old.role !== role || old.is_active !== isActive) {
+      await addToLog(db, changedBy, 'staff_changed', {
+        displayName, oldRole: old.role, newRole: role, wasActive: old.is_active, isActive,
+      });
+    }
+    return { id };
+  });
+}
+
+// Logs the account out on every device, except the one in "keepSession".
+export async function changePassword(pool, id, data, { changedBy, keepSession = '' } = {}) {
+  const passwordHash = await hashPassword(checkPasswordRules(data));
+  return inTransaction(pool, async (db) => {
+    const { display_name: displayName } = firstRow(await db.query(
+      'UPDATE users SET password_hash = $2 WHERE id = $1 RETURNING display_name', [id, passwordHash],
+    ));
+    await db.query(`DELETE FROM sessions WHERE sess->>'userId' = $1 AND sid <> $2`, [String(id), keepSession]);
+    if (changedBy) await addToLog(db, changedBy, 'password_changed', { displayName });
+    return { id };
+  });
 }

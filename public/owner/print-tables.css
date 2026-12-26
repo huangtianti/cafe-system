@@ -1,0 +1,21 @@
+/* Table cards for an A4 page: two in a row, four on a page. */
+@page { size: A4; margin: 10mm; }
+body { background: #fff; }
+.no-print { padding: 16px; text-align: center; }
+main { display: grid; grid-template-columns: repeat(2, 90mm); justify-content: center; gap: 6mm; }
+.card {
+  height: 130mm;
+  padding-bottom: 6mm;
+  border: 1px dashed #aab0bb; /* The line to cut along. */
+  text-align: center;
+  break-inside: avoid;
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+}
+.card .krama { width: 100%; height: 14mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.card .cafe { font-size: 14pt; font-weight: 600; line-height: 1.6; }
+.card .table-name { font-size: 24pt; font-weight: 700; line-height: 1.5; }
+.card img { width: 58mm; height: 58mm; }
+.card .scan { font-size: 13pt; line-height: 1.7; }
+@media print { .no-print { display: none; } }

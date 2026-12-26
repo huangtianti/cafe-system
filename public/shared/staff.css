@@ -10,6 +10,7 @@
   border-bottom: 1px solid var(--line);
 }
 .top-bar .cafe { font-weight: 600; font-size: 1.1rem; }
+.top-bar .logo { height: 40px; }
 .top-bar .role { color: var(--quiet); }
 .top-bar .space { flex: 1; }
 .top-bar .button { min-height: 46px; padding-block: 4px; }

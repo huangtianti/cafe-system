@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { saveUser } from '../src/services/users.js';
+import { addUser, changePassword } from '../src/services/users.js';
 import { PASSWORD, startTestApp } from './helpers.js';
 
 let cafe;
@@ -79,7 +79,7 @@ test('login gives a new session, so a planted cookie is useless', async () => {
 });
 
 test('a closed account stops working at once', async () => {
-  await saveUser(cafe.pool, { username: 'leaver', displayName: 'Leaver', password: PASSWORD, role: 'cashier' });
+  await addUser(cafe.pool, { username: 'leaver', displayName: 'Leaver', password: PASSWORD, role: 'cashier' });
   const visitor = cafe.visitor();
   await visitor.logIn('leaver');
   await cafe.pool.query(`UPDATE users SET is_active = false WHERE username = 'leaver'`);
@@ -89,10 +89,10 @@ test('a closed account stops working at once', async () => {
 
 test('a new password logs out the devices that used the old one', async () => {
   const account = { username: 'changer', displayName: 'Changer', role: 'cashier' };
-  await saveUser(cafe.pool, { ...account, password: PASSWORD });
+  const { id } = await addUser(cafe.pool, { ...account, password: PASSWORD });
   const visitor = cafe.visitor();
   await visitor.logIn('changer');
-  await saveUser(cafe.pool, { ...account, password: 'a different one 2' });
+  await changePassword(cafe.pool, id, { password: 'a different one 2' });
   assert.equal((await visitor.get('/api/auth/me')).status, 401);
 });
 

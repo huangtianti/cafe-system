@@ -1,0 +1,55 @@
+// Checks the data that a browser sends before it reaches the database.
+
+// An error that the person can fix. The browser shows the text for the code,
+// and marks the field if there is one.
+export class UserError extends Error {
+  constructor(status, code, field) {
+    super(code);
+    this.status = status;
+    this.code = code;
+    this.field = field;
+  }
+}
+
+const badField = (field) => new UserError(400, 'bad_field', field);
+
+export function checkText(data, field, maxLength = 80) {
+  const value = data?.[field];
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > maxLength) throw badField(field);
+  return value.trim();
+}
+
+export function checkNumber(data, field, min, max) {
+  const value = data?.[field];
+  if (!Number.isInteger(value) || value < min || value > max) throw badField(field);
+  return value;
+}
+
+export function checkYesNo(data, field) {
+  const value = data?.[field];
+  if (typeof value !== 'boolean') throw badField(field);
+  return value;
+}
+
+export function checkList(data, field, maxLength = 500) {
+  const value = data?.[field];
+  if (!Array.isArray(value) || value.length > maxLength) throw badField(field);
+  return value;
+}
+
+export function checkIds(data, field) {
+  const ids = checkList(data, field);
+  if (!ids.every(isId) || new Set(ids).size !== ids.length) throw badField(field);
+  return ids;
+}
+
+export const isId = (value) => Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
+
+// Every price in the system: from $0 to $1,000.
+export const checkPrice = (data, field) => checkNumber(data, field, 0, 100_000);
+
+// Gives back the first row, or stops with "not found".
+export function firstRow({ rows }) {
+  if (rows.length === 0) throw new UserError(404, 'not_found');
+  return rows[0];
+}

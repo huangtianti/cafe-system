@@ -6,8 +6,8 @@ export function cafeRoutes(pool) {
   const router = Router();
 
   router.get('/api/cafe', async (req, res) => {
-    const { nameEn, nameKm, exchangeRate } = await getSettings(pool);
-    res.json({ nameEn, nameKm, exchangeRate });
+    const { nameEn, nameKm, exchangeRate, logoUrl } = await getSettings(pool);
+    res.json({ nameEn, nameKm, exchangeRate, logoUrl });
   });
 
   // The cafe's color, as CSS. The other style files use var(--brand).

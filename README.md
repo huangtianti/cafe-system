@@ -1,6 +1,6 @@
 # Cafe system
 
-A cafe ordering and management system. This is Phase A: setup, database and login.
+A cafe ordering and management system. This version has Phase A (setup, database and login) and Phase B (owner menu management).
 
 ## Run it on GitHub (no installation)
 
@@ -12,6 +12,13 @@ GitHub Codespaces gives you a computer in the browser that already has Docker.
 4. Log in as `demo-owner`, `demo-cashier` or `demo-kitchen` with the password `demo-pass-2026`.
 
 Keep port 3000 **private**, because this password is written here. Stop the codespace when you finish, because running time uses your free monthly hours: go to <https://github.com/codespaces>, press **...**, then **Stop codespace**.
+
+**Get a new version:** open your codespace again, then run these two lines in the terminal. Your data stays.
+
+```bash
+git pull
+bash scripts/start-demo.sh
+```
 
 To start the app again by hand, run `bash scripts/start-demo.sh` in the codespace terminal.
 
@@ -69,7 +76,7 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 | Open the database | `docker compose exec db psql -U cafe cafe` |
 | Create a real owner, or give an owner a new password | `docker compose exec app npm run create-owner -- sokha "Sokha Chan"` |
 
-`docker compose down -v` also **deletes the database**. Use it only when you want to start again from zero.
+`docker compose down -v` also **deletes the database and all uploaded pictures**. Use it only when you want to start again from zero.
 
 ## How it works
 
@@ -77,7 +84,10 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 2. When the app starts, `src/server.js` checks `.env`, then runs any new `.sql` file in `db/migrations`, then opens the site.
 3. Each request goes through the steps in `src/app.js`, from top to bottom: safety rules, public pages, who is logged in, then the page or the data.
 4. **Login:** the server compares the password with its saved hash. If it matches, the browser gets a cookie with a random session number. The session itself is in the `sessions` table.
-5. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
+5. **Owner screen:** `public/owner/owner.js` opens one section, such as `menu.js`. The section gets data from `/api/owner/...` and draws it. On the server, `src/routes/owner.js` passes each request to a file in `src/services`, which checks the data and saves it.
+6. **Prices** are whole US cents (250 is $2.50). Riel is worked out from the exchange rate and rounded to the nearest 100.
+7. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
+8. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
 
 | Folder | What is inside |
 | --- | --- |
@@ -87,19 +97,19 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 | `src/middleware` | Checks that run before the routes: login, roles, limits |
 | `public` | What the browser shows, one folder per screen |
 | `public/shared/words.js` | All English and Khmer text |
+| `public/shared/form.js` | Draws all pop-up forms. The screens only list their fields. |
+| `public/shared/money.js` | Money rules, used by the server and the screens |
+| `db/sample-menu.js` | The menu for demos, with pictures in `db/sample-photos` |
 | `scripts` | Commands that you run by hand |
 | `tests` | Automatic checks. They use their own temporary databases. |
 
 ## Common changes
 
 - **Change a word on a screen:** edit `public/shared/words.js`, in both languages.
-- **Change the database:** add a new file, such as `db/migrations/002_menu.sql`. Never edit a file that has already run.
+- **Change the database:** add a new file, such as `db/migrations/003_orders.sql`. Never edit a file that has already run.
 - **Change the login limits:** edit `loginLimits` in `src/middleware/security.js`.
-- **Change the cafe's name or color:** the owner screen gets this in Phase B. Until then, open the database and run:
-
-  ```sql
-  UPDATE settings SET cafe_name_en = 'New name', brand_color = '#0b5d4b';
-  ```
+- **Change the cafe's name, color, logo or exchange rate:** use Cafe details on the owner screen.
+- **Add a field to a form:** add it to the `fields` list in the section file, check it in the file in `src/services`, and add a column with a new migration.
 
 ## If something goes wrong
 

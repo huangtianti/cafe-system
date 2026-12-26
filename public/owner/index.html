@@ -7,12 +7,16 @@
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/shared/staff.css">
+  <link rel="stylesheet" href="/shared/form.css">
+  <link rel="stylesheet" href="owner.css">
   <script type="module" src="/shared/staff.js"></script>
+  <script type="module" src="owner.js"></script>
 </head>
 <body>
   <header>
     <div class="krama krama-strip"></div>
     <div class="top-bar">
+      <img class="logo" data-cafe-logo alt="" hidden>
       <span class="cafe" data-cafe-name></span>
       <span class="role" data-text="owner"></span>
       <span class="space"></span>
@@ -20,15 +24,18 @@
       <span id="staff-name"></span>
       <button class="button" id="log-out" type="button" data-text="logOut"></button>
     </div>
-  </header>
-  <main>
-    <h1 data-text="welcome"></h1>
-    <p data-text="ownerComing"></p>
-    <nav class="screens" id="other-screens" hidden>
-      <h2 data-text="otherScreens"></h2>
+    <nav class="sections">
+      <a href="#menu" data-text="menu"></a>
+      <a href="#options" data-text="options"></a>
+      <a href="#tables" data-text="tables"></a>
+      <a href="#staff" data-text="staff"></a>
+      <a href="#cafe" data-text="cafeDetails"></a>
+      <a href="#log" data-text="activityLog"></a>
+      <span class="space"></span>
       <a href="/cashier/" data-text="cashier"></a>
       <a href="/kitchen/" data-text="kitchen"></a>
     </nav>
-  </main>
+  </header>
+  <main id="section"></main>
 </body>
 </html>

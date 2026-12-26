@@ -38,6 +38,8 @@ services:
       TZ: Asia/Phnom_Penh
     ports:
       - "${APP_PORT}:3000"
+    volumes:
+      - uploads:/app/uploads
     mem_limit: 384m
     # Used by "docker compose watch": copies your changes into the running app.
     develop:
@@ -56,3 +58,4 @@ services:
 
 volumes:
   db-data:
+  uploads:

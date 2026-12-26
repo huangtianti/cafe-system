@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { centsToRiel, formatRiel, formatUsd, parseUsd } from '../public/shared/money.js';
 import { words } from '../public/shared/words.js';
 import { readConfig } from '../src/config.js';
 import { runMigrations } from '../src/services/migrations.js';
 import { hashPassword, makeRandomPassword } from '../src/services/passwords.js';
 import { textColorOn } from '../src/services/settings.js';
-import { saveUser } from '../src/services/users.js';
+import { addUser } from '../src/services/users.js';
 import { startTestApp } from './helpers.js';
 
 let cafe;
@@ -35,7 +36,7 @@ test('random passwords are long enough and different', () => {
 test('bad staff details are refused', async () => {
   const good = { username: 'dara', displayName: 'Dara', password: 'long enough 1', role: 'cashier' };
   for (const bad of [{ username: 'a b' }, { username: '' }, { displayName: ' ' }, { password: 'short' }, { role: 'boss' }]) {
-    await assert.rejects(saveUser(cafe.pool, { ...good, ...bad }));
+    await assert.rejects(addUser(cafe.pool, { ...good, ...bad }));
   }
 });
 
@@ -65,4 +66,24 @@ test('text on a light cafe color is black, on a dark one white', () => {
 test('every text exists in English and Khmer', () => {
   assert.deepEqual(Object.keys(words.km), Object.keys(words.en));
   for (const [key, value] of Object.entries(words.km)) assert.match(value, /[\u1780-\u17ff]/, key);
+});
+
+test('both languages use the same {placeholders}', () => {
+  const placeholders = (value) => (value.match(/\{\w+\}/g) ?? []).sort();
+  for (const key of Object.keys(words.en)) assert.deepEqual(placeholders(words.km[key]), placeholders(words.en[key]), key);
+});
+
+test('money: riel is rounded to the nearest 100', () => {
+  assert.equal(centsToRiel(250, 4100), 10_300); // Exactly 10,250.
+  assert.equal(centsToRiel(225, 4100), 9_200); // Exactly 9,225.
+  assert.equal(centsToRiel(0, 4100), 0);
+  assert.equal(formatRiel(10_300), '10,300 ៛');
+  assert.equal(formatUsd(5), '$0.05');
+});
+
+test('money: typed prices become whole cents', () => {
+  for (const [typed, cents] of [['2.5', 250], ['2.50', 250], [' $3 ', 300], ['0.05', 5], ['19.99', 1999]]) {
+    assert.equal(parseUsd(typed), cents, typed);
+  }
+  for (const typed of ['', 'abc', '-1', '1.234', '1,5', '1e3', '.5']) assert.equal(parseUsd(typed), null, typed);
 });

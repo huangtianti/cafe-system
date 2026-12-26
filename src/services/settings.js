@@ -1,12 +1,52 @@
-// The cafe's own details: name, color and exchange rate.
+// The cafe's own details: name, color, exchange rate, logo and KHQR picture.
+import { inTransaction } from '../db.js';
+import { checkNumber, checkText, UserError } from './checks.js';
+import { deleteImage, imageUrl, saveImage } from './images.js';
+import { addToLog } from './log.js';
 
 export async function getSettings(pool) {
   const { rows } = await pool.query(
     `SELECT cafe_name_en AS "nameEn", cafe_name_km AS "nameKm",
-            brand_color AS "brandColor", exchange_rate AS "exchangeRate"
+            brand_color AS "brandColor", exchange_rate AS "exchangeRate",
+            logo_file AS "logoFile", khqr_file AS "khqrFile"
      FROM settings`,
   );
-  return rows[0];
+  const { logoFile, khqrFile, ...settings } = rows[0];
+  return { ...settings, logoUrl: imageUrl(logoFile), khqrUrl: imageUrl(khqrFile) };
+}
+
+export function changeSettings(pool, user, data) {
+  const nameEn = checkText(data, 'nameEn', 60);
+  const nameKm = checkText(data, 'nameKm', 60);
+  const brandColor = checkText(data, 'brandColor').toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(brandColor)) throw new UserError(400, 'bad_field', 'brandColor');
+  const exchangeRate = checkNumber(data, 'exchangeRate', 1000, 10_000);
+
+  return inTransaction(pool, async (db) => {
+    const { rows: [old] } = await db.query('SELECT exchange_rate FROM settings FOR UPDATE');
+    await db.query(
+      'UPDATE settings SET cafe_name_en = $1, cafe_name_km = $2, brand_color = $3, exchange_rate = $4',
+      [nameEn, nameKm, brandColor, exchangeRate],
+    );
+    if (old.exchange_rate !== exchangeRate) {
+      await addToLog(db, user, 'exchange_rate_changed', { oldRate: old.exchange_rate, newRate: exchangeRate });
+    }
+  });
+}
+
+// "kind" is "logo" or "khqr". "picture" is the uploaded file, or null to remove it.
+export async function changeCafePicture(pool, user, kind, picture) {
+  const column = { logo: 'logo_file', khqr: 'khqr_file' }[kind];
+  const newFile = picture && await saveImage(picture, kind);
+  const oldFile = await inTransaction(pool, async (db) => {
+    const { rows: [old] } = await db.query(`SELECT ${column} AS file FROM settings FOR UPDATE`);
+    await db.query(`UPDATE settings SET ${column} = $1`, [newFile]);
+    // Logged, because a changed KHQR picture could send money to another person.
+    if (kind === 'khqr') await addToLog(db, user, 'khqr_changed', { removed: !newFile });
+    return old.file;
+  });
+  await deleteImage(oldFile);
+  return { url: imageUrl(newFile) };
 }
 
 // Picks black or white text, whichever is easier to read on the cafe's color.

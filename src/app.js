@@ -2,12 +2,14 @@
 import connectPgSimple from 'connect-pg-simple';
 import express from 'express';
 import session from 'express-session';
-import { loadUser } from './middleware/auth.js';
+import { loadUser, requireRole } from './middleware/auth.js';
 import { handleError, notFound } from './middleware/errors.js';
 import { browserRules, sameSiteOnly } from './middleware/security.js';
 import { authRoutes, SESSION_COOKIE } from './routes/auth.js';
 import { cafeRoutes } from './routes/cafe.js';
+import { ownerRoutes } from './routes/owner.js';
 import { pageRoutes, sharedFiles } from './routes/pages.js';
+import { uploadsFolder } from './services/images.js';
 import { findActiveUser } from './services/users.js';
 
 const TWELVE_HOURS = 12 * 60 * 60 * 1000;
@@ -27,6 +29,8 @@ export function createApp(pool, config) {
     res.json({ ok: true });
   });
   app.use('/shared', sharedFiles());
+  // A new picture always gets a new file name, so browsers may keep the old ones.
+  app.use('/uploads', express.static(uploadsFolder, { immutable: true, maxAge: '30d', index: false }));
   app.use(cafeRoutes(pool));
 
   // 3. Find out who is logged in.
@@ -50,6 +54,7 @@ export function createApp(pool, config) {
 
   // 4. Data and pages.
   app.use('/api/auth', authRoutes(pool));
+  app.use('/api/owner', requireRole('owner'), ownerRoutes(pool));
   app.use(pageRoutes());
 
   // 5. Nothing above answered, or something failed.

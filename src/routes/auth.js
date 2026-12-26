@@ -6,6 +6,11 @@ import { logIn, ROLES } from '../services/users.js';
 
 export const SESSION_COOKIE = 'cafe.sid';
 
+// Waits for a function that calls "done" when it is ready.
+const finished = (start) => new Promise((resolve, reject) => {
+  start((error) => (error ? reject(error) : resolve()));
+});
+
 export function authRoutes(pool) {
   const router = Router();
 
@@ -14,10 +19,10 @@ export function authRoutes(pool) {
     if (!user) return res.status(401).json({ error: 'wrong_login' });
 
     // A new session for each login, so an old cookie cannot be reused.
-    await new Promise((resolve, reject) => {
-      req.session.regenerate((error) => (error ? reject(error) : resolve()));
-    });
+    await finished((done) => req.session.regenerate(done));
     req.session.userId = user.id;
+    // Save it before answering, so that the next page already finds the login.
+    await finished((done) => req.session.save(done));
     res.json({ homePage: HOME_PAGE[user.role] });
   });
 

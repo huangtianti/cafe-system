@@ -15,8 +15,16 @@ function readSavedLanguage() {
 
 export const getLanguage = () => language;
 
+// text('deleteQuestion', { name: 'Latte' }) puts "Latte" where the text has {name}.
 // An unknown error code shows the general error message.
-export const text = (key) => words[language][key] ?? words[language].server_error;
+export function text(key, values = {}) {
+  const found = words[language][key] ?? words[language].server_error;
+  return found.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
+}
+
+// The name of a menu item, category, option or cafe in the chosen language.
+export const nameOf = (thing) => (language === 'km' ? thing.nameKm : thing.nameEn);
+export const otherNameOf = (thing) => (language === 'km' ? thing.nameEn : thing.nameKm);
 
 // Runs now, and again each time the language changes.
 export function onLanguage(show) {
