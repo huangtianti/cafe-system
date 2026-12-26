@@ -1,6 +1,6 @@
 // Cafe tables and their QR codes.
 import QRCode from 'qrcode';
-import { checkText, firstRow, isCode, UserError } from './checks.js';
+import { checkText, firstRow, isCode, isId, UserError } from './checks.js';
 
 export async function readTables(pool) {
   const { rows } = await pool.query(`
@@ -17,6 +17,14 @@ export async function findTable(pool, code) {
   );
   if (!table) throw new UserError(404, 'old_qr_code');
   return table;
+}
+
+// For the cashier, who picks a table from a list.
+export async function findTableById(pool, id) {
+  if (!isId(id)) throw new UserError(400, 'bad_field', 'tableId');
+  return firstRow(await pool.query(
+    'SELECT id, name, is_takeaway AS "isTakeaway" FROM cafe_tables WHERE id = $1', [id],
+  ));
 }
 
 // Two tables with the same name would confuse the staff.

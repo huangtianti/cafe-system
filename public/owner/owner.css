@@ -1,27 +1,4 @@
 /* The owner screen. */
-.sections {
-  position: sticky;
-  top: 0;
-  display: flex;
-  gap: 4px;
-  padding: 0 12px;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
-  overflow-x: auto;
-}
-.sections a {
-  flex: none;
-  padding: 10px 12px;
-  border-bottom: 3px solid transparent;
-  color: var(--quiet);
-  font-weight: 500;
-  text-decoration: none;
-}
-.sections a:hover { color: var(--ink); }
-.sections a[aria-current] { border-color: var(--brand); color: var(--ink); }
-.sections a:focus-visible { outline-offset: -3px; }
-.sections .space { flex: 1; }
-
 main { max-width: 1040px; padding: 28px 20px 80px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
 .section-head h1 { flex: 1 1 auto; margin: 0; }
@@ -58,19 +35,6 @@ main { max-width: 1040px; padding: 28px 20px 80px; }
 .page-form { padding: 24px; }
 .log .names { flex-basis: 300px; }
 .log time { min-width: 170px; }
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 24px;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 12px 20px;
-  border-radius: 8px;
-  background: var(--problem);
-  color: #fff;
-}
 
 @media (max-width: 640px) {
   .item { display: grid; grid-template-columns: 72px 1fr auto; }

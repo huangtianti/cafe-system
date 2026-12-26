@@ -3,11 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cafe</title>
+  <title>Cashier</title>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/shared/staff.css">
+  <link rel="stylesheet" href="/shared/form.css">
+  <link rel="stylesheet" href="/shared/sheet.css">
+  <link rel="stylesheet" href="/shared/tickets.css">
+  <link rel="stylesheet" href="cashier.css">
   <script type="module" src="/shared/staff.js"></script>
+  <script type="module" src="cashier.js"></script>
 </head>
 <body>
   <header>
@@ -16,20 +21,25 @@
       <img class="logo" data-cafe-logo alt="" hidden>
       <span class="cafe" data-cafe-name></span>
       <span class="role" data-text="cashier"></span>
+      <button class="button sound" id="sound" type="button" data-text="turnOnSound" hidden></button>
       <span class="space"></span>
+      <nav class="role-links" id="other-screens" hidden>
+        <a href="/owner/" data-text="owner"></a>
+        <a href="/kitchen/" data-text="kitchen"></a>
+      </nav>
       <div class="language"></div>
       <span id="staff-name"></span>
       <button class="button" id="log-out" type="button" data-text="logOut"></button>
     </div>
-  </header>
-  <main>
-    <h1 data-text="welcome"></h1>
-    <p data-text="cashierComing"></p>
-    <nav class="screens" id="other-screens" hidden>
-      <h2 data-text="otherScreens"></h2>
-      <a href="/owner/" data-text="owner"></a>
-      <a href="/kitchen/" data-text="kitchen"></a>
+    <nav class="sections">
+      <a href="#open" data-text="openOrders"></a>
+      <a href="#day" data-text="allOrders"></a>
+      <span class="space"></span>
+      <a class="button button-main new-order" href="edit.html" data-text="newOrder"></a>
     </nav>
-  </main>
+    <p class="board-problem" id="board-problem" role="alert" hidden></p>
+  </header>
+  <main class="columns" id="open-orders"></main>
+  <main class="day" id="day-orders" hidden></main>
 </body>
 </html>

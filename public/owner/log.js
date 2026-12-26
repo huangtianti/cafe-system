@@ -3,7 +3,7 @@ import { api } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { nameOf, text } from '/shared/language.js';
 import { formatRiel, formatUsd } from '/shared/money.js';
-import { showProblem } from './problem.js';
+import { showProblem } from '/shared/problem.js';
 
 const PAGE_SIZE = 50; // The server sends this many at a time.
 
@@ -11,6 +11,9 @@ export async function load() {
   const entries = await api('/api/owner/log');
   return { entries, hasMore: entries.length === PAGE_SIZE };
 }
+
+// Order numbers start again each day, so the day belongs to the name.
+const orderName = ({ number, day }) => ({ number, day: day.split('-').reverse().join('/') });
 
 // Turns one log entry into a sentence in the chosen language.
 function sentence({ action, details }) {
@@ -25,6 +28,14 @@ function sentence({ action, details }) {
       return text(details.removed ? 'log_khqr_removed' : 'log_khqr_changed');
     case 'staff_added':
       return text('log_staff_added', { name: details.displayName, role: text(details.role) });
+    case 'order_edited':
+      return text('log_order_edited', { ...orderName(details), old: formatUsd(details.oldCents), new: formatUsd(details.newCents) });
+    case 'discount_given':
+      return text(details.percent === 0 ? 'log_discount_removed' : 'log_discount_given', {
+        ...orderName(details), percent: details.percent, amount: formatUsd(details.discountCents), reason: details.reason,
+      });
+    case 'order_cancelled':
+      return text('log_order_cancelled', { ...orderName(details), amount: formatUsd(details.totalCents), reason: details.reason });
     case 'password_changed':
       return text('log_password_changed', { name: details.displayName });
     case 'staff_changed': {

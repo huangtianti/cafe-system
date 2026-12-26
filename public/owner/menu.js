@@ -4,7 +4,7 @@ import { button, element } from '/shared/dom.js';
 import { openForm, savePicture } from '/shared/form.js';
 import { nameOf, otherNameOf, text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
-import { showProblem } from './problem.js';
+import { showProblem } from '/shared/problem.js';
 
 export async function load() {
   const [menu, settings] = await Promise.all([api('/api/owner/menu'), api('/api/owner/settings')]);

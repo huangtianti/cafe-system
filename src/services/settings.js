@@ -8,6 +8,7 @@ export async function getSettings(pool) {
   const { rows } = await pool.query(
     `SELECT cafe_name_en AS "nameEn", cafe_name_km AS "nameKm",
             brand_color AS "brandColor", exchange_rate AS "exchangeRate",
+            max_discount_percent AS "maxDiscountPercent",
             logo_file AS "logoFile", khqr_file AS "khqrFile"
      FROM settings`,
   );
@@ -21,12 +22,14 @@ export function changeSettings(pool, user, data) {
   const brandColor = checkText(data, 'brandColor').toLowerCase();
   if (!/^#[0-9a-f]{6}$/.test(brandColor)) throw new UserError(400, 'bad_field', 'brandColor');
   const exchangeRate = checkNumber(data, 'exchangeRate', 1000, 10_000);
+  const maxDiscountPercent = checkNumber(data, 'maxDiscountPercent', 0, 100);
 
   return inTransaction(pool, async (db) => {
     const { rows: [old] } = await db.query('SELECT exchange_rate FROM settings FOR UPDATE');
     await db.query(
-      'UPDATE settings SET cafe_name_en = $1, cafe_name_km = $2, brand_color = $3, exchange_rate = $4',
-      [nameEn, nameKm, brandColor, exchangeRate],
+      `UPDATE settings SET cafe_name_en = $1, cafe_name_km = $2, brand_color = $3, exchange_rate = $4,
+                           max_discount_percent = $5`,
+      [nameEn, nameKm, brandColor, exchangeRate, maxDiscountPercent],
     );
     if (old.exchange_rate !== exchangeRate) {
       await addToLog(db, user, 'exchange_rate_changed', { oldRate: old.exchange_rate, newRate: exchangeRate });

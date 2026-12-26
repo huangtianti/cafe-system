@@ -1,0 +1,22 @@
+/* The page for a new order or a change. */
+.top-bar a.button { display: grid; place-items: center; color: inherit; text-decoration: none; }
+main { display: grid; grid-template-columns: 1fr minmax(330px, 38%); gap: 20px; align-items: start; max-width: 1400px; padding: 20px; }
+.choose h2 { margin: 18px 0 8px; font-size: 1.15rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tile { display: grid; align-content: start; min-height: 104px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.tile:hover { border-color: var(--quiet); }
+.tile strong { font-weight: 600; line-height: 1.5; }
+.tile .amount { align-self: end; margin-top: 4px; }
+.tile:disabled { background: none; color: var(--quiet); cursor: default; }
+
+.order { position: sticky; top: 20px; max-height: calc(100dvh - 40px); padding: 16px; border-radius: 10px; background: var(--card); overflow-y: auto; }
+.order > label { display: block; margin-bottom: 4px; font-weight: 600; }
+.empty-order { padding: 24px 0 8px; }
+.order-lines { margin: 8px 0 0; padding: 0; list-style: none; }
+.order-lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.order-lines .names { flex: 1 1 55%; display: grid; overflow-wrap: anywhere; }
+.order-lines .names > strong { font-weight: 600; }
+.order-lines .stepper { flex-basis: 100%; }
+#send { width: 100%; min-height: 60px; margin-top: 12px; font-size: 1.1rem; }
+
+@media (max-width: 700px) { main { grid-template-columns: 1fr; } .order { position: static; max-height: none; } }

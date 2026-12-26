@@ -33,3 +33,9 @@ export async function showCafeName() {
     for (const element of document.querySelectorAll('[data-cafe-name]')) element.textContent = nameOf(cafe);
   });
 }
+
+// A random name for one order. If the internet stops and somebody presses Send
+// again, the server sees the same name and does not save the order twice.
+export const makeRequestKey = () => (
+  [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+);

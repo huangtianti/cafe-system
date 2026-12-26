@@ -11,6 +11,7 @@ export function draw(settings) {
     { name: 'nameKm', label: text('nameKm'), lang: 'km', maxLength: 60 },
     { name: 'nameEn', label: text('nameEn'), lang: 'en', maxLength: 60 },
     { name: 'exchangeRate', type: 'number', label: text('exchangeRate') },
+    { name: 'maxDiscountPercent', type: 'number', label: text('maxDiscount'), help: text('maxDiscountHelp') },
     { name: 'brandColor', type: 'color', label: text('brandColor') },
     { name: 'logoUrl', type: 'picture', label: text('logo') },
     { name: 'khqrUrl', type: 'picture', label: text('khqr'), help: text('khqrHelp') },

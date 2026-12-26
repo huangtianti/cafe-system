@@ -1,18 +1,12 @@
 // The cart pop-up: check the order, then send it.
-import { api } from '/shared/api.js';
+import { api, makeRequestKey } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { nameOf, text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
 import { MAX_NOTE, MAX_QUANTITY, readLine } from '/shared/order-line.js';
-import { stepper } from './item.js';
+import { stepper } from '/shared/item-sheet.js';
 import { readCart, rememberOrder, saveCart } from './phone.js';
-import { openSheet } from './sheet.js';
-
-// A random name for this order. If the internet stops and the customer presses
-// Send again, the server sees the same name and does not save the order twice.
-const makeRequestKey = () => (
-  [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-);
+import { openSheet } from '/shared/sheet.js';
 
 export function openCart({ tableCode, getMenu, reloadMenu, onChange }) {
   const cart = readCart(tableCode);

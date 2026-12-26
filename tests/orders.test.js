@@ -22,7 +22,7 @@ async function asOwner(method, path, body) {
 }
 
 async function makeMenu() {
-  await asOwner('PUT', '/settings', { ...names('Cafe'), brandColor: '#9f1d35', exchangeRate: 4100 });
+  await asOwner('PUT', '/settings', { ...names('Cafe'), brandColor: '#9f1d35', maxDiscountPercent: 10, exchangeRate: 4100 });
   const { id: size } = await asOwner('POST', '/option-groups', { ...names('Size'), minChoices: 1, maxChoices: 1,
     options: [{ ...names('Small'), extraCents: 0 }, { ...names('Large'), extraCents: 50 }] });
   const { id: extras } = await asOwner('POST', '/option-groups', { ...names('Extras'), minChoices: 0, maxChoices: 2,
@@ -105,11 +105,15 @@ test('the server counts the total and copies names, prices and rate', async () =
   assert.match(sent.code, /^[0-9a-f]{32}$/);
 
   const saved = await read(sent);
-  const { createdAt, ...rest } = saved;
+  const { createdAt, ...rest } = structuredClone(saved);
   assert.ok(Math.abs(Date.now() - new Date(createdAt)) < 60_000);
+  for (const item of rest.items) {
+    delete item.id;
+    for (const option of item.options) delete option.group;
+  }
   assert.deepEqual(rest, {
     number: sent.number, tableName: '7', isTakeaway: false, status: 'waiting', note: 'tissues',
-    exchangeRate: 4100, totalCents: 1245,
+    exchangeRate: 4100, totalCents: 1245, discountCents: 0,
     items: [
       { ...names('Latte'), quantity: 2, totalCents: 720, note: 'not too hot',
         options: [names('Large'), names('Extra 40'), names('Extra 20')] },
@@ -119,7 +123,7 @@ test('the server counts the total and copies names, prices and rate', async () =
 
   // Later changes by the owner do not change the old order.
   await asOwner('PUT', `/items/${menu.cakeId}`, { ...menu.cake, ...names('New cake'), priceCents: 999 });
-  await asOwner('PUT', '/settings', { ...names('Cafe'), brandColor: '#9f1d35', exchangeRate: 4000 });
+  await asOwner('PUT', '/settings', { ...names('Cafe'), brandColor: '#9f1d35', maxDiscountPercent: 10, exchangeRate: 4000 });
   await asOwner('DELETE', `/tables/${table.id}`);
   assert.deepEqual(await read(sent), saved);
   await asOwner('PUT', `/items/${menu.cakeId}`, menu.cake);

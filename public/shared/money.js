@@ -6,6 +6,9 @@ export function centsToRiel(cents, exchangeRate) {
   return Math.round((cents * exchangeRate) / 10_000) * 100;
 }
 
+// 10 percent of $2.25 is 23 cents, rounded to a whole cent.
+export const discountOf = (cents, percent) => Math.round((cents * percent) / 100);
+
 export const formatUsd = (cents) => `$${(cents / 100).toFixed(2)}`;
 
 export const formatRiel = (riel) => `${riel.toLocaleString('en-US')} ៛`;

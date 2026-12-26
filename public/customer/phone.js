@@ -1,6 +1,5 @@
 // What this phone remembers: the cart of each table, and the orders it sent.
 // The server does not know about a cart until the customer sends it.
-import { text } from '/shared/language.js';
 
 const read = (key) => {
   try {
@@ -23,9 +22,3 @@ export const readSentOrders = () => (
 export const rememberOrder = (order) => (
   write('sent-orders', [{ ...order, sentAt: Date.now() }, ...readSentOrders()])
 );
-
-// A table called "3" is shown as "Table 3". Other names stay as they are.
-export function tableTitle({ name, isTakeaway }) {
-  if (isTakeaway) return text('takeaway');
-  return /^\d+$/.test(name) ? text('tableNumber', { name }) : name;
-}

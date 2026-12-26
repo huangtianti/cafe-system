@@ -3,8 +3,9 @@ import { api, showCafeName } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { nameOf, onLanguage, text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
+import { tableTitle } from '/shared/tickets.js';
 import './owner-link.js';
-import { readSentOrders, tableTitle } from './phone.js';
+import { readSentOrders } from './phone.js';
 
 const STEPS = ['waiting', 'new', 'preparing', 'ready', 'served'];
 const FIVE_SECONDS = 5000;
@@ -68,6 +69,8 @@ function draw() {
         item.note && element('small', {}, `“${item.note}”`)),
       element('span', { class: 'amount' }, formatUsd(item.totalCents))))),
     order.note && element('p', { class: 'order-note' }, `${text('note')}: ${order.note}`),
+    order.discountCents > 0 && element('p', { class: 'discount' },
+      element('span', {}, text('discount')), element('span', { class: 'amount' }, `−${formatUsd(order.discountCents)}`)),
     element('p', { class: 'total' },
       element('span', {}, text('total')),
       element('strong', {}, formatUsd(order.totalCents)),

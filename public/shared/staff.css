@@ -19,17 +19,40 @@
 main { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
 main h1 { font-size: 1.7rem; margin-bottom: 8px; }
 
-.screens { margin-top: 40px; }
-.screens h2 { font-size: 1rem; color: var(--quiet); margin-bottom: 12px; }
-.screens a {
-  display: inline-block;
-  margin: 0 8px 8px 0;
-  padding: 10px 20px;
-  border: 1px solid var(--line);
+.toast {
+  z-index: 5;
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 20px;
   border-radius: 8px;
+  background: var(--problem);
+  color: #fff;
+}
+
+/* The row of links under the top bar. */
+.sections {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 4px;
+  padding: 0 12px;
   background: var(--card);
-  color: inherit;
-  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+.sections a {
+  flex: none;
+  padding: 10px 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--quiet);
+  font-weight: 500;
   text-decoration: none;
 }
-.screens a:hover { border-color: var(--quiet); }
+.sections a:hover { color: var(--ink); }
+.sections a[aria-current] { border-color: var(--brand); color: var(--ink); }
+.sections a:focus-visible { outline-offset: -3px; }
+.sections .space { flex: 1; }

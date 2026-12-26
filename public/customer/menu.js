@@ -4,10 +4,11 @@ import { button, element } from '/shared/dom.js';
 import { nameOf, onLanguage, otherNameOf, text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
 import { readLine } from '/shared/order-line.js';
+import { tableTitle } from '/shared/tickets.js';
 import { openCart } from './cart.js';
-import { openItem } from './item.js';
+import { openItem } from '/shared/item-sheet.js';
 import './owner-link.js';
-import { readCart, readSentOrders, saveCart, tableTitle } from './phone.js';
+import { readCart, readSentOrders, saveCart } from './phone.js';
 
 const tableCode = location.pathname.split('/')[2];
 const page = document.querySelector('#menu');

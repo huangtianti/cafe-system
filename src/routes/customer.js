@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { orderLimits } from '../middleware/security.js';
 import { readCustomerMenu } from '../services/menu.js';
-import { addOrder, findSentOrder, readOrder } from '../services/orders.js';
+import { addOrder, findSentOrder, readCustomerOrder } from '../services/orders.js';
 import { getSettings } from '../services/settings.js';
 import { findTable } from '../services/tables.js';
 
@@ -32,7 +32,7 @@ export function customerRoutes(pool) {
   });
 
   router.get('/orders/:orderCode', async (req, res) => {
-    res.set('Cache-Control', 'no-store').json(await readOrder(pool, req.params.orderCode));
+    res.set('Cache-Control', 'no-store').json(await readCustomerOrder(pool, req.params.orderCode));
   });
 
   return router;

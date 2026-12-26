@@ -10,6 +10,7 @@ import { cafeRoutes } from './routes/cafe.js';
 import { customerRoutes } from './routes/customer.js';
 import { ownerRoutes } from './routes/owner.js';
 import { customerPages, pageRoutes, sharedFiles } from './routes/pages.js';
+import { staffRoutes } from './routes/staff.js';
 import { uploadsFolder } from './services/images.js';
 import { findActiveUser } from './services/users.js';
 
@@ -58,6 +59,7 @@ export function createApp(pool, config) {
   // 4. Data and pages.
   app.use('/api/auth', authRoutes(pool));
   app.use('/api/owner', requireRole('owner'), ownerRoutes(pool));
+  app.use('/api/staff', staffRoutes(pool));
   app.use(pageRoutes());
 
   // 5. Nothing above answered, or something failed.

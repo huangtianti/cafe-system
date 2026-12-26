@@ -17,7 +17,12 @@ const fieldTypes = {
       id: field.id, value, maxlength: field.maxLength ?? 80, lang: field.lang,
       autocomplete: field.autocomplete ?? 'off', autocapitalize: field.autocapitalize, spellcheck: 'false',
     });
-    return { node: input, read: () => input.value };
+    // "suggestions" are ready answers. One press fills them in.
+    const node = field.suggestions
+      ? element('div', {}, input, element('div', { class: 'suggestions' },
+        field.suggestions.map((words) => button(words, () => { input.value = words; }))))
+      : input;
+    return { node, read: () => input.value };
   },
 
   password(field) {
@@ -173,7 +178,7 @@ export function ask(question, actionLabel) {
 
 // Opens a form. "save" gets the values. If it throws an error, the form stays
 // open and shows it. "remove" is { question, run }, and adds a Delete button.
-export function openForm({ title, fields, values, save, remove }) {
+export function openForm({ title, fields, values, save, remove, saveLabel = text('save'), cancelLabel = text('cancel') }) {
   const built = buildFields(fields, values);
   const problem = element('p', { class: 'problem', role: 'alert' });
 
@@ -202,8 +207,8 @@ export function openForm({ title, fields, values, save, remove }) {
     remove && button(text('delete'), async () => {
       if (await ask(remove.question, text('delete'))) run(remove.run);
     }, 'button-delete'),
-    button(text('cancel'), () => dialog.close()),
-    element('button', { class: 'button button-main' }, text('save'))));
+    button(cancelLabel, () => dialog.close()),
+    element('button', { class: 'button button-main' }, saveLabel)));
   const dialog = openDialog(form);
 }
 

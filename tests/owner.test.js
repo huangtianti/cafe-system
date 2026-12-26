@@ -229,11 +229,11 @@ test('an owner who changes their own password stays logged in here only', async 
 });
 
 test('cafe details: color, exchange rate, logo and KHQR picture', async () => {
-  const details = { ...names('New cafe'), brandColor: '#FFD400', exchangeRate: 4100 };
+  const details = { ...names('New cafe'), brandColor: '#FFD400', exchangeRate: 4100, maxDiscountPercent: 10 };
   await send('PUT', '/settings', details);
   assert.match(await (await cafe.visitor().get('/theme.css')).text(), /--brand: #ffd400; --on-brand: #000000/);
   assert.deepEqual((await lastLog()).details, { oldRate: 4000, newRate: 4100 });
-  for (const bad of [{ brandColor: 'red; } body { display: none' }, { exchangeRate: 0 }, { exchangeRate: 4100.5 }]) {
+  for (const bad of [{ brandColor: 'red; } body { display: none' }, { exchangeRate: 0 }, { exchangeRate: 4100.5 }, { maxDiscountPercent: 101 }]) {
     await send('PUT', '/settings', { ...details, ...bad }, 400);
   }
 

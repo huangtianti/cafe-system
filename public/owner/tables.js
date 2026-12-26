@@ -3,7 +3,7 @@ import { api } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { ask, openForm } from '/shared/form.js';
 import { text } from '/shared/language.js';
-import { showProblem } from './problem.js';
+import { showProblem } from '/shared/problem.js';
 
 export const load = () => api('/api/owner/tables');
 

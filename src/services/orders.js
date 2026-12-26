@@ -1,4 +1,5 @@
-// Customer orders: count the price, save the order, and read it back.
+// Orders: count the price, save the order, and read it back.
+// What staff do with an order later is in staff-orders.js.
 import { MAX_LINES, MAX_NOTE, MAX_QUANTITY, readLine } from '../../public/shared/order-line.js';
 import { inTransaction } from '../db.js';
 import { checkId, checkIds, checkList, checkNote, checkNumber, firstRow, isCode, UserError } from './checks.js';
@@ -7,8 +8,8 @@ import { getSettings } from './settings.js';
 
 const MAX_TOTAL_CENTS = 1_000_000; // $10,000. More than this is a mistake or a joke.
 
-// The phone sends the same order again when it did not hear the first answer.
-// Gives back the saved order, or undefined when this order is new.
+// A phone or tablet sends the same order again when it did not hear the first
+// answer. Gives back the saved order, or undefined when this order is new.
 export const findSentOrder = async (pool, data) => findByRequestKey(pool, checkRequestKey(data));
 
 function checkRequestKey(data) {
@@ -17,28 +18,20 @@ function checkRequestKey(data) {
   return key;
 }
 
-// The phone sends only choices. Names and prices come from the database.
-export async function addOrder(pool, table, data) {
+async function findByRequestKey(db, requestKey) {
+  const { rows } = await db.query('SELECT code, number FROM orders WHERE request_key = $1', [requestKey]);
+  return rows[0];
+}
+
+// The browser sends only choices. Names and prices come from the database.
+// "cashier" is empty when a customer orders. A customer's order waits until
+// the cashier accepts it. A cashier's own order goes to the kitchen at once.
+export async function addOrder(pool, table, data, cashier = null) {
   const requestKey = checkRequestKey(data);
   const note = checkNote(data, 'note', MAX_NOTE);
-  const lines = checkList(data, 'lines', MAX_LINES).map((line) => ({
-    itemId: checkId(line, 'itemId'),
-    optionIds: checkIds(line, 'optionIds'),
-    quantity: checkNumber(line, 'quantity', 1, MAX_QUANTITY),
-    note: checkNote(line, 'note', MAX_NOTE),
-  }));
-  if (lines.length === 0) throw new UserError(400, 'bad_field', 'lines');
-
-  const [menu, { exchangeRate }] = await Promise.all([readCustomerMenu(pool), getSettings(pool)]);
-  const priced = lines.map((line) => ({ ...line, ...readLine(menu, line) }));
-  const totalCents = priced.reduce((sum, line) => sum + (line.totalCents ?? 0), 0);
-
-  // Something sold out or got a new price while the customer was choosing. The
-  // total from the phone is only compared, never saved.
-  if (priced.some((line) => !line.item) || totalCents !== data.shownTotalCents) {
-    throw new UserError(409, 'menu_changed');
-  }
-  if (totalCents > MAX_TOTAL_CENTS) throw new UserError(400, 'order_too_large');
+  const lines = await priceNewLines(pool, checkList(data, 'lines', MAX_LINES));
+  const totalCents = checkTotal(lines, data);
+  const { exchangeRate } = await getSettings(pool);
 
   return inTransaction(pool, async (db) => {
     // Two orders at the same moment wait for each other here, so each one
@@ -49,26 +42,49 @@ export async function addOrder(pool, table, data) {
        RETURNING last_number`,
     ));
     const { rows: [order] } = await db.query(
-      `INSERT INTO orders (request_key, number, table_id, table_name, is_takeaway, note, exchange_rate, total_cents)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO orders (request_key, number, table_id, table_name, is_takeaway, note, exchange_rate,
+                           total_cents, created_by, status, accepted_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $10 = 'new' THEN now() END)
        ON CONFLICT (request_key) DO NOTHING
        RETURNING id, code, number`,
-      [requestKey, number, table.id, table.name, table.isTakeaway, note, exchangeRate, totalCents],
+      [requestKey, number, table.id, table.name, table.isTakeaway, note, exchangeRate,
+        totalCents, cashier?.displayName, cashier ? 'new' : 'waiting'],
     );
     // The same order came twice at the same moment, and the other one was first.
     if (!order) return findByRequestKey(db, requestKey);
 
-    for (const line of priced) await addOrderItem(db, order.id, line);
+    for (const line of lines) await addOrderItem(db, order.id, line);
     return { code: order.code, number: order.number };
   });
 }
 
-async function findByRequestKey(db, requestKey) {
-  const { rows } = await db.query('SELECT code, number FROM orders WHERE request_key = $1', [requestKey]);
-  return rows[0];
+// Finds the price of each new line in the menu of this moment.
+export async function priceNewLines(pool, lines) {
+  const checked = lines.map((line) => ({
+    itemId: checkId(line, 'itemId'),
+    optionIds: checkIds(line, 'optionIds'),
+    quantity: checkNumber(line, 'quantity', 1, MAX_QUANTITY),
+    note: checkNote(line, 'note', MAX_NOTE),
+  }));
+  const menu = await readCustomerMenu(pool);
+  return checked.map((line) => {
+    const priced = readLine(menu, line);
+    if (!priced) throw new UserError(409, 'menu_changed'); // Sold out, gone, or with other options.
+    return { ...line, ...priced };
+  });
 }
 
-async function addOrderItem(db, orderId, { item, choices, quantity, totalCents, note }) {
+// Adds up the lines. The total from the screen is only compared, never saved.
+// It is different when a price changed while somebody was choosing.
+export function checkTotal(lines, data) {
+  if (lines.length === 0) throw new UserError(400, 'bad_field', 'lines');
+  const totalCents = lines.reduce((sum, line) => sum + line.totalCents, 0);
+  if (totalCents !== data.shownTotalCents) throw new UserError(409, 'menu_changed');
+  if (totalCents > MAX_TOTAL_CENTS) throw new UserError(400, 'order_too_large');
+  return totalCents;
+}
+
+export async function addOrderItem(db, orderId, { item, choices, quantity, totalCents, note }) {
   const { id } = firstRow(await db.query(
     `INSERT INTO order_items (order_id, menu_item_id, name_en, name_km, price_cents, quantity, total_cents, note)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
@@ -83,22 +99,46 @@ async function addOrderItem(db, orderId, { item, choices, quantity, totalCents, 
   }
 }
 
-// What the customer's status page shows.
-export async function readOrder(pool, code) {
-  if (!isCode(code)) throw new UserError(404, 'not_found');
-  return firstRow(await pool.query(
-    `SELECT o.number, o.table_name AS "tableName", o.is_takeaway AS "isTakeaway", o.status, o.note,
-            o.exchange_rate AS "exchangeRate", o.total_cents AS "totalCents", o.created_at AS "createdAt",
+// ---- Reading ----
+
+// Everything about some orders. "condition" is fixed SQL from our own code.
+// Values from a browser go only into "values".
+export async function readOrders(db, condition, values) {
+  const { rows } = await db.query(
+    `SELECT o.id, o.version, o.number, o.day::text, o.status, o.note, o.created_by AS "createdBy",
+            o.table_id AS "tableId", o.table_name AS "tableName", o.is_takeaway AS "isTakeaway",
+            o.exchange_rate AS "exchangeRate", o.total_cents AS "totalCents",
+            o.discount_percent AS "discountPercent", o.discount_cents AS "discountCents",
+            o.discount_reason AS "discountReason", o.cancel_reason AS "cancelReason",
+            o.created_at AS "createdAt",
+            -- How long the staff have had this order. Counted here, because the clock of a tablet can be wrong.
+            floor(extract(epoch FROM now() - COALESCE(o.accepted_at, o.created_at)) / 60)::int AS minutes,
+            -- The cashier changed it after the kitchen last touched it.
+            COALESCE(o.edited_at > CASE o.status WHEN 'new' THEN o.accepted_at
+                                                 WHEN 'preparing' THEN o.preparing_at END, false) AS "isChanged",
             (SELECT json_agg(json_build_object(
-               'nameEn', i.name_en, 'nameKm', i.name_km, 'quantity', i.quantity,
+               'id', i.id, 'nameEn', i.name_en, 'nameKm', i.name_km, 'quantity', i.quantity,
                'totalCents', i.total_cents, 'note', i.note,
                'options', COALESCE((
-                 SELECT json_agg(json_build_object('nameEn', p.name_en, 'nameKm', p.name_km) ORDER BY p.id)
+                 SELECT json_agg(json_build_object(
+                   'nameEn', p.name_en, 'nameKm', p.name_km,
+                   'group', json_build_object('nameEn', p.group_name_en, 'nameKm', p.group_name_km)
+                 ) ORDER BY p.id)
                  FROM order_item_options p WHERE p.order_item_id = i.id
                ), '[]')
              ) ORDER BY i.id)
              FROM order_items i WHERE i.order_id = o.id) AS items
-     FROM orders o WHERE o.code = $1`,
-    [code],
-  ));
+     FROM orders o WHERE ${condition} ORDER BY o.id`,
+    values,
+  );
+  return rows;
+}
+
+// What the customer's status page shows. Reasons and staff names stay inside the cafe.
+export async function readCustomerOrder(pool, code) {
+  if (!isCode(code)) throw new UserError(404, 'not_found');
+  const [order] = await readOrders(pool, 'o.code = $1', [code]);
+  if (!order) throw new UserError(404, 'not_found');
+  const { number, tableName, isTakeaway, status, note, exchangeRate, totalCents, discountCents, createdAt, items } = order;
+  return { number, tableName, isTakeaway, status, note, exchangeRate, totalCents, discountCents, createdAt, items };
 }
