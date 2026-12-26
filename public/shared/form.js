@@ -149,7 +149,7 @@ export function buildFields(fields, values = {}) {
   };
 }
 
-function openDialog(...content) {
+export function openDialog(...content) {
   const dialog = element('dialog', {}, ...content);
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);

@@ -11,11 +11,22 @@ export class UserError extends Error {
   }
 }
 
+// PostgreSQL cannot store this invisible character. Only attackers send it.
+const hasBadCharacter = (value) => value.includes('\0');
+
 const badField = (field) => new UserError(400, 'bad_field', field);
 
 export function checkText(data, field, maxLength = 80) {
   const value = data?.[field];
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > maxLength) throw badField(field);
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > maxLength
+    || hasBadCharacter(value)) throw badField(field);
+  return value.trim();
+}
+
+// Text that may be empty, such as "less spicy please".
+export function checkNote(data, field, maxLength) {
+  const value = data?.[field] ?? '';
+  if (typeof value !== 'string' || value.trim().length > maxLength || hasBadCharacter(value)) throw badField(field);
   return value.trim();
 }
 
@@ -42,6 +53,11 @@ export function checkIds(data, field) {
   if (!ids.every(isId) || new Set(ids).size !== ids.length) throw badField(field);
   return ids;
 }
+
+// The random codes in the links of tables and orders.
+export const isCode = (value) => /^[0-9a-f]{16,32}$/.test(value);
+
+export const checkId = (data, field) => checkNumber(data, field, 1, 2_147_483_647);
 
 export const isId = (value) => Number.isInteger(value) && value > 0 && value <= 2_147_483_647;
 

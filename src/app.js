@@ -7,8 +7,9 @@ import { handleError, notFound } from './middleware/errors.js';
 import { browserRules, sameSiteOnly } from './middleware/security.js';
 import { authRoutes, SESSION_COOKIE } from './routes/auth.js';
 import { cafeRoutes } from './routes/cafe.js';
+import { customerRoutes } from './routes/customer.js';
 import { ownerRoutes } from './routes/owner.js';
-import { pageRoutes, sharedFiles } from './routes/pages.js';
+import { customerPages, pageRoutes, sharedFiles } from './routes/pages.js';
 import { uploadsFolder } from './services/images.js';
 import { findActiveUser } from './services/users.js';
 
@@ -32,6 +33,8 @@ export function createApp(pool, config) {
   // A new picture always gets a new file name, so browsers may keep the old ones.
   app.use('/uploads', express.static(uploadsFolder, { immutable: true, maxAge: '30d', index: false }));
   app.use(cafeRoutes(pool));
+  app.use('/api', customerRoutes(pool));
+  app.use(customerPages());
 
   // 3. Find out who is logged in.
   const PgStore = connectPgSimple(session);

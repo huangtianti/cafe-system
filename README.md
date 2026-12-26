@@ -1,6 +1,6 @@
 # Cafe system
 
-A cafe ordering and management system. This version has Phase A (setup, database and login) and Phase B (owner menu management).
+A cafe ordering and management system. This version has Phase A (setup, database and login), Phase B (owner menu management) and Phase C (customer menu and ordering).
 
 ## Run it on GitHub (no installation)
 
@@ -12,6 +12,8 @@ GitHub Codespaces gives you a computer in the browser that already has Docker.
 4. Log in as `demo-owner`, `demo-cashier` or `demo-kitchen` with the password `demo-pass-2026`.
 
 Keep port 3000 **private**, because this password is written here. Stop the codespace when you finish, because running time uses your free monthly hours: go to <https://github.com/codespaces>, press **...**, then **Stop codespace**.
+
+**Try the customer menu:** log in as `demo-owner`, open **Tables**, then press **Open menu** on a table. To use your phone, scan the QR code on that page with the phone's camera. Port 3000 is private, so GitHub asks you to log in on the phone first. Use the same GitHub account.
 
 **Get a new version:** open your codespace again, then run these two lines in the terminal. Your data stays.
 
@@ -86,8 +88,11 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 4. **Login:** the server compares the password with its saved hash. If it matches, the browser gets a cookie with a random session number. The session itself is in the `sessions` table.
 5. **Owner screen:** `public/owner/owner.js` opens one section, such as `menu.js`. The section gets data from `/api/owner/...` and draws it. On the server, `src/routes/owner.js` passes each request to a file in `src/services`, which checks the data and saves it.
 6. **Prices** are whole US cents (250 is $2.50). Riel is worked out from the exchange rate and rounded to the nearest 100.
-7. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
-8. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
+7. **Customer menu:** the QR code opens `/t/<code>`, and the code tells the server which table it is. The cart stays on the phone until the customer sends it.
+8. **Orders:** the phone sends only item numbers, options, quantities and notes. `src/services/orders.js` counts the price again from the database and saves a copy of all names and prices. It refuses the order if the total on the phone was different, so the customer never pays a surprise price.
+9. **Order status:** the page `/o/<code>` asks the server for news every 5 seconds. A new order is `waiting` until the cashier accepts it.
+10. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
+11. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
 
 | Folder | What is inside |
 | --- | --- |
@@ -99,6 +104,8 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 | `public/shared/words.js` | All English and Khmer text |
 | `public/shared/form.js` | Draws all pop-up forms. The screens only list their fields. |
 | `public/shared/money.js` | Money rules, used by the server and the screens |
+| `public/shared/order-line.js` | Option rules and the price of one order line, used by the server and the phone |
+| `public/customer` | The menu and the order status page |
 | `db/sample-menu.js` | The menu for demos, with pictures in `db/sample-photos` |
 | `scripts` | Commands that you run by hand |
 | `tests` | Automatic checks. They use their own temporary databases. |
@@ -106,8 +113,8 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 ## Common changes
 
 - **Change a word on a screen:** edit `public/shared/words.js`, in both languages.
-- **Change the database:** add a new file, such as `db/migrations/003_orders.sql`. Never edit a file that has already run.
-- **Change the login limits:** edit `loginLimits` in `src/middleware/security.js`.
+- **Change the database:** add a new file, such as `db/migrations/004_customer_name.sql`. Never edit a file that has already run.
+- **Change the login or order limits:** edit `loginLimits` or `orderLimits` in `src/middleware/security.js`.
 - **Change the cafe's name, color, logo or exchange rate:** use Cafe details on the owner screen.
 - **Add a field to a form:** add it to the `fields` list in the section file, check it in the file in `src/services`, and add a column with a new migration.
 
@@ -117,6 +124,8 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 - **The app keeps restarting:** run `docker compose logs app`. A wrong setting in `.env` is named there.
 - **"password authentication failed":** the database keeps the password from its first start. Put the old one back in `.env`. If there is no data to keep, run `docker compose down -v` and start again.
 - **Login succeeds but returns to the login page:** `COOKIE_SECURE` is `true`, but the site is opened with `http://`. Set it to `false` on your own computer.
+
+- **"Too many orders were sent":** one table can send 6 orders in 10 minutes, and the takeaway code 30. Wait, or run `docker compose restart app` to start the count again.
 
 ## Font
 

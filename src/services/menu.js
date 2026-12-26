@@ -1,7 +1,7 @@
 // The menu: categories, items, and the option groups that items use.
 import { inTransaction } from '../db.js';
 import {
-  checkIds, checkList, checkNumber, checkPrice, checkText, checkYesNo, firstRow, isId, UserError,
+  checkId, checkIds, checkList, checkNumber, checkPrice, checkText, checkYesNo, firstRow, isId, UserError,
 } from './checks.js';
 import { deleteImage, imageUrl, saveImage } from './images.js';
 import { addToLog } from './log.js';
@@ -34,6 +34,17 @@ export async function readMenu(pool) {
     categories: categories.rows,
     items: items.rows.map(({ photoFile, ...item }) => ({ ...item, photoUrl: imageUrl(photoFile) })),
     optionGroups: groups.rows,
+  };
+}
+
+// The menu without hidden items, and without categories that would be empty.
+export async function readCustomerMenu(pool) {
+  const { categories, items, optionGroups } = await readMenu(pool);
+  const shown = items.filter((item) => !item.isHidden);
+  return {
+    categories: categories.filter((category) => shown.some((item) => item.categoryId === category.id)),
+    items: shown.map(({ isHidden, ...item }) => item),
+    optionGroups,
   };
 }
 
@@ -79,7 +90,7 @@ export async function sortRows(pool, table, data) {
 
 function checkItem(data) {
   return {
-    categoryId: checkNumber(data, 'categoryId', 1, 2_147_483_647),
+    categoryId: checkId(data, 'categoryId'),
     nameKm: checkText(data, 'nameKm'),
     nameEn: checkText(data, 'nameEn'),
     priceCents: checkPrice(data, 'priceCents'),

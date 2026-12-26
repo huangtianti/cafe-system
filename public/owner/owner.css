@@ -76,3 +76,4 @@ main { max-width: 1040px; padding: 28px 20px 80px; }
   .item { display: grid; grid-template-columns: 72px 1fr auto; }
   .item .row-buttons { grid-column: 1 / -1; }
 }
+a.button { display: inline-grid; place-items: center; color: inherit; text-decoration: none; }

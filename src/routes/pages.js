@@ -23,5 +23,17 @@ export function pageRoutes() {
   return router;
 }
 
+// The pages that customers open. "/t/..." comes from a table's QR code, and
+// "/o/..." shows one order. The page itself asks the server for the data.
+export function customerPages() {
+  const router = Router();
+  const page = (name) => fileURLToPath(new URL(`../../public/customer/${name}`, import.meta.url));
+
+  router.get('/t/:tableCode', (req, res) => res.sendFile(page('menu.html')));
+  router.get('/o/:orderCode', (req, res) => res.sendFile(page('order.html')));
+  router.use('/customer', folder('customer'));
+  return router;
+}
+
 // Styles, fonts and helpers that every screen shares.
 export const sharedFiles = () => folder('shared');

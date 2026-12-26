@@ -30,6 +30,7 @@ export function draw(tables, reload) {
       element('h2', {}, tableName(table)),
       element('img', { src: qrPicture(table), alt: `QR: ${tableName(table)}`, width: 180, height: 180 }),
       element('div', { class: 'row-buttons' },
+        element('a', { class: 'button button-small', href: `/t/${table.code}`, target: '_blank' }, text('openMenu')),
         button(text('print'), () => printTables(`?id=${table.id}`), 'button-small'),
         button(text('newCode'), () => makeNewCode(table, reload), 'button-small'),
         !table.isTakeaway && button(text('edit'), () => editTable(table, reload), 'button-small'))))),

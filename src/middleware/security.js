@@ -64,3 +64,27 @@ export function loginLimits() {
     rateLimit({ ...shared, limit: 50 }),
   ];
 }
+
+const TEN_MINUTES = 10 * 60 * 1000;
+
+// Stops somebody from sending joke orders all day. Goes after the table is known.
+// All phones on the cafe's Wi-Fi share one internet address, so the main limit
+// is for each table. Many people share the takeaway code, so it gets more.
+export function orderLimits() {
+  const shared = {
+    windowMs: TEN_MINUTES,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) => res.status(429).json({ error: 'too_many_orders' }),
+  };
+  return {
+    // From one internet address. Refused orders count too.
+    addressLimit: rateLimit({ ...shared, limit: 100 }),
+    tableLimit: rateLimit({
+      ...shared,
+      limit: (req) => (req.table.isTakeaway ? 30 : 6),
+      keyGenerator: (req) => String(req.table.id),
+      skipFailedRequests: true,
+    }),
+  };
+}
