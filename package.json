@@ -1,6 +1,6 @@
 {
   "name": "cafe-system",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Cafe ordering and management system",
   "type": "module",
@@ -9,9 +9,10 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test \"tests/*.test.js\"",
+    "test": "node --test --test-concurrency=2 \"tests/*.test.js\"",
     "create-owner": "node scripts/create-owner.js",
-    "sample-data": "node scripts/sample-data.js"
+    "sample-data": "node scripts/sample-data.js",
+    "telegram-setup": "node scripts/telegram-setup.js"
   },
   "dependencies": {
     "connect-pg-simple": "^10.0.0",

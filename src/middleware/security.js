@@ -19,7 +19,7 @@ export function browserRules({ cookieSecure }) {
       },
     },
     // Tells browsers to always use https. Only right when the site has https.
-    strictTransportSecurity: cookieSecure,
+    strictTransportSecurity: cookieSecure && { includeSubDomains: false },
   });
 }
 
@@ -65,6 +65,17 @@ export function loginLimits() {
     rateLimit({ ...shared, limit: 50 }),
   ];
 }
+
+// Stops one address from keeping the server busy. All phones on the cafe's Wi-Fi
+// share one address. A phone or tablet asks for news 12 to 20 times in a minute,
+// so this is enough for about 50 of them.
+export const requestLimit = () => rateLimit({
+  windowMs: 60 * 1000,
+  limit: 1000,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => res.status(429).json({ error: 'too_many_requests' }),
+});
 
 const TEN_MINUTES = 10 * 60 * 1000;
 

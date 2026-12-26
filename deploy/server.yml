@@ -1,0 +1,40 @@
+# Extra settings for a real server. COMPOSE_FILE in .env turns this file on.
+# COMPOSE_PROFILES in .env chooses the parts:
+#   nightly-backup   makes a backup every night
+#   caddy            https for a server with its own internet address and domain
+#   tunnel           https for a computer in the cafe, without open ports
+services:
+  app:
+    read_only: true # The program files cannot be changed from inside.
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # The https certificates.
+    mem_limit: 128m
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    mem_limit: 128m
+
+volumes:
+  caddy-data:

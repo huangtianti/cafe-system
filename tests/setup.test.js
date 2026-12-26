@@ -44,7 +44,9 @@ test('the app refuses to start with unsafe settings', () => {
   const good = { SESSION_SECRET: 'x'.repeat(32), PGPASSWORD: 'secret', COOKIE_SECURE: 'false', TRUST_PROXY: '0' };
   assert.equal(readConfig(good).cookieSecure, false);
   for (const bad of [{ SESSION_SECRET: 'short' }, { SESSION_SECRET: 'change-me-session-secret-that-is-long' },
-    { PGPASSWORD: 'change-me-database-password' }, { COOKIE_SECURE: 'yes' }, { TRUST_PROXY: 'true' }]) {
+    { PGPASSWORD: 'change-me-database-password' }, { COOKIE_SECURE: 'yes' }, { TRUST_PROXY: 'true' },
+    { COOKIE_SECURE: 'true', SAMPLE_PASSWORD: 'demo-pass-2026' }, // Public, so not on an https site.
+    { TELEGRAM_BOT_TOKEN: '123:short' }, { TELEGRAM_CHAT_ID: '@cafe' }, { TELEGRAM_LANGUAGE: 'fr' }]) {
     assert.throws(() => readConfig({ ...good, ...bad }));
   }
 });

@@ -4,7 +4,7 @@ import express from 'express';
 import session from 'express-session';
 import { loadUser, requireRole } from './middleware/auth.js';
 import { handleError, notFound } from './middleware/errors.js';
-import { browserRules, sameSiteOnly } from './middleware/security.js';
+import { browserRules, requestLimit, sameSiteOnly } from './middleware/security.js';
 import { authRoutes, SESSION_COOKIE } from './routes/auth.js';
 import { cafeRoutes } from './routes/cafe.js';
 import { customerRoutes } from './routes/customer.js';
@@ -23,6 +23,7 @@ export function createApp(pool, config) {
   // 1. Safety rules, and reading the data that the browser sends.
   app.use(browserRules(config));
   app.use(sameSiteOnly);
+  app.use('/api', requestLimit());
   app.use(express.json({ limit: '100kb' }));
 
   // 2. Things that do not need a login.

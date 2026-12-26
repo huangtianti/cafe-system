@@ -1,0 +1,5 @@
+# Caddy gets the https certificate by itself and passes each visitor to the app.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

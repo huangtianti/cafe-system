@@ -1,6 +1,8 @@
 # Cafe system
 
-A cafe ordering and management system. This version has Phase A (setup, database and login), Phase B (owner menu management), Phase C (customer menu and ordering), Phase D (cashier and kitchen screens) and Phase E (payments and reports).
+A cafe ordering and management system: customers order from a QR code on the table, and the cashier, kitchen and owner each have their own screen.
+
+To put it online for a real cafe, see [docs/deploy.md](docs/deploy.md).
 
 ## Run it on GitHub (no installation)
 
@@ -77,10 +79,55 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 | Stop, and keep all data | `docker compose down` |
 | See messages and errors | `docker compose logs -f app` |
 | Run the tests | `docker compose exec app npm test` |
+| Make a backup now | `docker compose run --rm backup now` |
+| Connect or test Telegram | `docker compose exec app npm run telegram-setup` |
 | Open the database | `docker compose exec db psql -U cafe cafe` |
 | Create a real owner, or give an owner a new password | `docker compose exec app npm run create-owner -- sokha "Sokha Chan"` |
 
 `docker compose down -v` also **deletes the database and all uploaded pictures**. Use it only when you want to start again from zero.
+
+## Telegram
+
+The cafe gets a Telegram message for each new order.
+
+1. In Telegram, open **@BotFather**, send `/newbot`, and choose a name. BotFather gives you a token.
+2. Put the token in `.env`. Keep it secret, like a password.
+
+   ```ini
+   TELEGRAM_BOT_TOKEN=123456789:your-token
+   ```
+
+3. Make a Telegram group for the cafe's staff and add the bot to it. For one person, send the bot any message instead.
+4. Load the token, then ask for the chat number.
+
+   ```powershell
+   docker compose up -d
+   docker compose exec app npm run telegram-setup
+   ```
+
+5. Copy the `TELEGRAM_CHAT_ID=...` line into `.env`. Write `TELEGRAM_LANGUAGE=km` for messages in Khmer.
+6. Run the two commands from step 4 again. This time you get a test message.
+
+If Telegram does not answer, orders still work as normal. The app tries again for 30 minutes. If a message does not come, run `docker compose logs app`.
+
+## Backup and restore
+
+A backup is one file in the `backups` folder, with the whole database and all pictures.
+
+```powershell
+docker compose run --rm backup now
+docker compose run --rm backup list
+```
+
+To put a backup back, stop the app first. Everything newer than the backup is lost, so the restore first saves the current data as `before-restore-...`.
+
+```powershell
+docker compose stop app
+docker compose run --rm backup restore cafe-2026-12-31-030000.tar.gz
+docker compose up -d
+```
+
+After a restore, everybody logs in again. A backup holds sales and password hashes, so keep it private. The `.env` file is not in the backup.
 
 ## How it works
 
@@ -99,7 +146,8 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 13. **Paid orders** cannot be edited or discounted. Only the owner can cancel one (this saves a refund) or undo a wrong payment.
 14. **Reports:** money belongs to the day it was paid, and a refund to the day it was given back. So the sales of an old day never change.
 15. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
-16. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
+16. **Telegram:** `src/services/telegram.js` looks for new orders every 3 seconds and sends them one by one. The column `is_announced` remembers which ones were sent.
+17. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
 
 | Folder | What is inside |
 | --- | --- |
@@ -116,13 +164,16 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 | `public/cashier`, `public/kitchen` | The staff screens for orders |
 | `db/sample-menu.js` | The menu for demos, with pictures in `db/sample-photos` |
 | `scripts` | Commands that you run by hand |
+| `deploy`, `docs` | Settings and steps for a real server |
+| `backups` | Your backup files. Git ignores them. |
 | `tests` | Automatic checks. They use their own temporary databases. |
 
 ## Common changes
 
 - **Change a word on a screen:** edit `public/shared/words.js`, in both languages.
-- **Change the database:** add a new file, such as `db/migrations/006_customer_name.sql`. Never edit a file that has already run.
+- **Change the database:** add a new file, such as `db/migrations/007_customer_name.sql`. Never edit a file that has already run.
 - **Change the login or order limits:** edit `loginLimits` or `orderLimits` in `src/middleware/security.js`.
+- **Change the Telegram message:** edit `orderMessage` in `src/services/telegram.js`.
 - **Change the cafe's name, color, logo or exchange rate:** use Cafe details on the owner screen.
 - **Add a payment API later:** check the bank's message in a new file, then save the payment with `savePayment` in `src/services/payments.js`.
 - **Add a field to a form:** add it to the `fields` list in the section file, check it in the file in `src/services`, and add a column with a new migration.
@@ -132,8 +183,8 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 - **"port is already allocated":** change `APP_PORT` in `.env`, then run `docker compose up -d`.
 - **The app keeps restarting:** run `docker compose logs app`. A wrong setting in `.env` is named there.
 - **"password authentication failed":** the database keeps the password from its first start. Put the old one back in `.env`. If there is no data to keep, run `docker compose down -v` and start again.
+- **`SAMPLE_PASSWORD in .env is public`:** an https site needs its own password for the demo accounts. Choose another one, or leave it empty.
 - **Login succeeds but returns to the login page:** `COOKIE_SECURE` is `true`, but the site is opened with `http://`. Set it to `false` on your own computer.
-
 - **No sound for new orders:** press **Turn on sound** at the top of the screen. Browsers allow sound only after somebody touches the page. Also check the volume of the tablet.
 - **"Too many orders were sent":** one table can send 6 orders in 10 minutes, and the takeaway code 30. Wait, or run `docker compose restart app` to start the count again.
 

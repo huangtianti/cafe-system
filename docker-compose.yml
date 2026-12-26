@@ -35,6 +35,9 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE}
       TRUST_PROXY: ${TRUST_PROXY}
       SAMPLE_PASSWORD: ${SAMPLE_PASSWORD}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      TELEGRAM_LANGUAGE: ${TELEGRAM_LANGUAGE:-en}
       TZ: Asia/Phnom_Penh
     ports:
       - "${APP_PORT}:3000"
@@ -55,6 +58,29 @@ services:
           target: /app/db
         - action: rebuild
           path: ./package.json
+
+  # Backup and restore. It runs only when you ask for it: see scripts/backup.sh.
+  # On a server, COMPOSE_PROFILES in .env keeps it running for a backup every night.
+  backup:
+    image: postgres:18-alpine
+    profiles: [nightly-backup]
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      TZ: Asia/Phnom_Penh
+    volumes:
+      - ./scripts/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+      - uploads:/uploads
+    mem_limit: 128m
 
 volumes:
   db-data:
