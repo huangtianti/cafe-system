@@ -1,9 +1,9 @@
 // The pop-up for one menu item: options, note and quantity.
 import { button, element } from '/shared/dom.js';
-import { openDialog } from '/shared/form.js';
 import { nameOf, otherNameOf, text } from '/shared/language.js';
 import { formatUsd } from '/shared/money.js';
 import { groupsOf, MAX_NOTE, MAX_QUANTITY, readLine } from '/shared/order-line.js';
+import { openSheet } from './sheet.js';
 
 // "add" gets the finished line: { itemId, optionIds, quantity, note }.
 export function openItem(menu, item, add) {
@@ -50,8 +50,7 @@ export function openItem(menu, item, add) {
   element('div', { class: 'sheet-end' },
     stepper(count, change),
     element('button', { class: 'button button-main' }, text('addToOrder'), ' ', price)));
-  const dialog = openDialog(form);
-  dialog.classList.add('sheet');
+  const dialog = openSheet(form);
   showPrice();
 }
 

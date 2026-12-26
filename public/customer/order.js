@@ -3,6 +3,7 @@ import { api, showCafeName } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { nameOf, onLanguage, text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
+import './owner-link.js';
 import { readSentOrders, tableTitle } from './phone.js';
 
 const STEPS = ['waiting', 'new', 'preparing', 'ready', 'served'];
@@ -47,6 +48,7 @@ function draw() {
   const sent = readSentOrders().find((one) => one.code === orderCode);
 
   page.replaceChildren(...[
+    sent && element('a', { class: 'back', href: `/t/${sent.tableCode}` }, `← ${text('backToMenu')}`),
     element('h1', {}, text('orderNumber', { number: order.number })),
     element('p', { class: 'where' }, tableTitle({ name: order.tableName, isTakeaway })),
     // The krama gets longer with each step.

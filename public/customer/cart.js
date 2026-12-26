@@ -1,12 +1,12 @@
 // The cart pop-up: check the order, then send it.
 import { api } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
-import { openDialog } from '/shared/form.js';
 import { nameOf, text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
 import { MAX_NOTE, MAX_QUANTITY, readLine } from '/shared/order-line.js';
 import { stepper } from './item.js';
 import { readCart, rememberOrder, saveCart } from './phone.js';
+import { openSheet } from './sheet.js';
 
 // A random name for this order. If the internet stops and the customer presses
 // Send again, the server sees the same name and does not save the order twice.
@@ -25,7 +25,7 @@ export function openCart({ tableCode, getMenu, reloadMenu, onChange }) {
   const problem = element('p', { class: 'problem', role: 'alert' });
   const send = element('button', { class: 'button button-main' }, text('sendOrder'));
 
-  const dialog = openDialog(element('form', { onsubmit: sendOrder },
+  const dialog = openSheet(element('form', { onsubmit: sendOrder },
     element('div', { class: 'sheet-head' },
       element('h2', {}, text('yourOrder')),
       button(text('close'), () => dialog.close())),
@@ -35,7 +35,6 @@ export function openCart({ tableCode, getMenu, reloadMenu, onChange }) {
     element('p', { class: 'help' }, text('payLater')),
     problem,
     element('div', { class: 'sheet-end' }, send)));
-  dialog.classList.add('sheet');
   draw();
 
   function draw() {
@@ -88,7 +87,7 @@ export function openCart({ tableCode, getMenu, reloadMenu, onChange }) {
       });
       rememberOrder({ ...order, tableCode });
       saveCart(tableCode, []);
-      location.assign(`/o/${order.code}`);
+      location.replace(`/o/${order.code}`); // Takes the place of this pop-up, so Back opens the menu.
     } catch (error) {
       if (['menu_changed', 'changed_elsewhere'].includes(error.message)) await reloadMenu();
       problem.textContent = text(error.message);

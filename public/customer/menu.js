@@ -6,6 +6,7 @@ import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
 import { readLine } from '/shared/order-line.js';
 import { openCart } from './cart.js';
 import { openItem } from './item.js';
+import './owner-link.js';
 import { readCart, readSentOrders, saveCart, tableTitle } from './phone.js';
 
 const tableCode = location.pathname.split('/')[2];
