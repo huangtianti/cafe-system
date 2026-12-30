@@ -43,6 +43,7 @@ input[type='checkbox'] { width: 24px; height: 24px; margin: 0; accent-color: var
 .picture { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .preview, .no-picture { width: 160px; height: 120px; border-radius: 14px; background: var(--soft); }
 .preview { object-fit: contain; }
+.preview.qr { width: 200px; height: 200px; background: #fff; }
 .no-picture { display: grid; place-items: center; color: var(--quiet); }
 .picture-buttons { display: grid; gap: 8px; }
 .picture-buttons .button { display: grid; place-items: center; position: relative; }

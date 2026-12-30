@@ -20,7 +20,7 @@ export function draw(settings) {
       { name: 'maxDiscountPercent', type: 'number', label: text('maxDiscount'), help: text('maxDiscountHelp') },
     ] },
     { title: 'settingsKhqr', fields: [
-      { name: 'khqrUrl', type: 'picture', label: text('khqrPicture'), help: text('khqrHelp') },
+      { name: 'khqrUrl', type: 'picture', isQr: true, label: text('khqrPicture'), help: text('khqrHelp') },
     ] },
   ].map(({ title, fields }) => ({ title, built: buildFields(fields, settings) }));
   const problem = element('p', { class: 'problem', role: 'alert' });

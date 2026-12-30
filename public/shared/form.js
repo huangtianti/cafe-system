@@ -85,7 +85,7 @@ const fieldTypes = {
   // Gives back { file } for a new picture, { remove: true }, or {} for no change.
   picture(field, url) {
     let change = {};
-    const preview = element('img', { alt: '', class: 'preview' });
+    const preview = element('img', { alt: '', class: field.isQr ? 'preview qr' : 'preview' });
     const none = element('span', { class: 'no-picture' }, text('noPicture'));
     const input = element('input', { id: field.id, type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'file-input' });
     const remove = button(text('removePicture'), () => { change = { remove: true }; show(null); });

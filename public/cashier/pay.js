@@ -171,7 +171,7 @@ function khqrForm({ pay }) {
   const picture = element('div', { class: 'khqr' });
   api('/api/staff/khqr').then(({ khqrUrl }) => {
     picture.replaceChildren(khqrUrl
-      ? element('img', { src: khqrUrl, alt: 'KHQR' })
+      ? element('img', { class: 'qr', src: khqrUrl, alt: 'KHQR' })
       : element('p', { class: 'help' }, text('noKhqr')));
   }).catch((error) => picture.replaceChildren(element('p', { class: 'problem' }, text(error.message))));
 

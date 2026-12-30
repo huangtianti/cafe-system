@@ -1,7 +1,7 @@
 // The cafe's own details: name, color, exchange rate, logo and KHQR picture.
 import { inTransaction } from '../db.js';
 import { checkNumber, checkText, UserError } from './checks.js';
-import { deleteImage, imageUrl, saveImage } from './images.js';
+import { deleteImage, imageUrl, readImage, saveImage, whiteKhqr } from './images.js';
 import { addToLog } from './log.js';
 
 export async function getSettings(pool) {
@@ -50,6 +50,22 @@ export async function changeCafePicture(pool, user, kind, picture) {
   });
   await deleteImage(oldFile);
   return { url: imageUrl(newFile) };
+}
+
+// Older versions saved the KHQR picture without white around the code. This makes
+// that picture again, once, when the app starts. The code itself stays the same.
+// The old file stays in the uploads folder, in case somebody needs it.
+export async function repairKhqrPicture(pool) {
+  const { rows: [{ file }] } = await pool.query('SELECT khqr_file AS file FROM settings');
+  if (!file || file.startsWith(whiteKhqr)) return;
+  try {
+    const newFile = await saveImage(await readImage(file), 'khqr');
+    await pool.query('UPDATE settings SET khqr_file = $1 WHERE khqr_file = $2', [newFile, file]);
+    console.log('The KHQR picture now has white around the code.');
+  } catch (error) {
+    // The cafe must still open. The owner can upload the picture again.
+    console.error('Could not make the KHQR picture again:', error.message);
+  }
 }
 
 // Picks black or white text, whichever is easier to read on the cafe's color.
