@@ -71,14 +71,21 @@ main h1 { margin-bottom: 8px; font-size: 2.3rem; letter-spacing: -0.02em; line-h
 .sections a:focus-visible { outline-offset: -3px; }
 .sections .space { flex: 1; }
 
+/* Tablet: less space and no staff name, so that everything fits in one row. */
+@media (max-width: 900px) {
+  .top-bar { gap: 8px; padding-inline: 18px; }
+  .screens > * { padding-inline: 10px; }
+  #staff-name { display: none; }
+  .top-bar .sound { order: 2; flex-basis: 100%; }
+}
+
 /* Phone: the cafe name, language and logout in one row, the screens below. */
 @media (max-width: 700px) {
   .top-bar { gap: 8px 6px; padding: 10px 12px 6px; }
   .top-bar .cafe { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .top-bar .space, #staff-name { display: none; }
+  .top-bar .space { display: none; }
   .top-bar .language button { min-width: 42px; padding-inline: 4px; font-size: 0.9rem; }
   .top-bar #log-out { padding-inline: 10px; font-size: 0.9rem; }
-  .top-bar .sound { order: 2; flex-basis: 100%; }
   .screens { order: 1; flex-basis: 100%; }
   .screens > * { flex: 1 1 auto; padding-inline: 4px; font-size: 0.94rem; white-space: nowrap; }
 }

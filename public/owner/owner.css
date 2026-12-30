@@ -65,6 +65,8 @@ a.button { display: inline-grid; place-items: center; color: inherit; text-decor
 .report table { width: 100%; border-collapse: collapse; }
 .report th { color: var(--quiet); font-weight: 400; text-align: left; }
 .report th, .report td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.report th { overflow-wrap: normal; }
+.report td:first-child { min-width: 6.5em; } /* A date fits in one line. */
 .report tr:last-child td { border-bottom: 0; }
 .report :is(th, td):last-child { width: 7em; padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
@@ -102,6 +104,6 @@ a.button { display: inline-grid; place-items: center; color: inherit; text-decor
 .flow h3 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 600; }
 .flow h3::before { content: counter(step); display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; margin-right: 10px; border-radius: 50%; background: var(--tint); color: var(--brand-text); font-size: 1.05rem; }
 .flow-counts { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; margin: 12px 0 16px; }
-.flow-counts a { padding: 6px 16px; border-radius: 999px; background: var(--soft); color: var(--quiet); font-weight: 600; text-decoration: none; }
+.flow-counts a { padding: 10px 16px; border-radius: 999px; background: var(--soft); color: var(--quiet); font-weight: 600; text-decoration: none; }
 .flow-counts .is-active { background: var(--tint); color: var(--brand-text); }
 .flow li > .button { width: 100%; }

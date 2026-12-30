@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import { centsToRiel, changeFor, discountOf, formatRiel, formatUsd, parseUsd } from '../public/shared/money.js';
 import { words } from '../public/shared/words.js';
@@ -15,6 +16,26 @@ after(() => cafe.stop());
 
 test('migrations run only once', async () => {
   assert.deepEqual(await runMigrations(cafe.pool), []);
+});
+
+test('old demo words are removed, but a name that somebody chose stays', async () => {
+  const sql = await readFile(new URL('../db/migrations/008_remove_demo_words.sql', import.meta.url), 'utf8');
+  const client = await cafe.pool.connect();
+  const names = async (query) => (await client.query({ text: query, rowMode: 'array' })).rows.flat();
+  try {
+    await client.query('BEGIN');
+    await client.query("UPDATE settings SET cafe_name_en = 'Krama Cup (SAMPLE)', cafe_name_km = 'My own name'");
+    await client.query("UPDATE users SET username = 'demo-owner', display_name = 'Sample Owner' WHERE username = 'owner'");
+    await client.query("UPDATE users SET display_name = 'Sample Cashier' WHERE username = 'cashier'"); // Not a demo account.
+    await client.query("INSERT INTO audit_log (user_name, action, details) VALUES ('Sample Owner', 'test', '{}'), ('Dara', 'test', '{}')");
+    await client.query(sql);
+    assert.deepEqual(await names('SELECT cafe_name_en, cafe_name_km FROM settings'), ['Krama Cup', 'My own name']);
+    assert.deepEqual(await names('SELECT display_name FROM users ORDER BY id'), ['Owner', 'Sample Cashier', 'Test kitchen']);
+    assert.deepEqual(await names("SELECT user_name FROM audit_log WHERE action = 'test' ORDER BY id"), ['Owner', 'Dara']);
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+  }
 });
 
 test('the database works in Phnom Penh time', async () => {

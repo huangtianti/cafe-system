@@ -177,7 +177,7 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 
 - **Change a word on a screen:** edit `public/shared/words.js`, in both languages.
 - **Change a color of the light or dark mode:** edit the list at the top of `public/shared/base.css`. Use its names, such as `var(--card)`, in the other `.css` files.
-- **Change the database:** add a new file, such as `db/migrations/008_customer_name.sql`. Never edit a file that has already run.
+- **Change the database:** add a new file, such as `db/migrations/009_customer_name.sql`. Never edit a file that has already run.
 - **Change the login or order limits:** edit `loginLimits` or `orderLimits` in `src/middleware/security.js`.
 - **Change the Telegram messages:** edit `orderMessage` or `paymentMessage` in `src/services/telegram.js`.
 - **Change the cafe's name, color, logo or exchange rate:** use Cafe settings on the owner screen.

@@ -12,7 +12,7 @@ import { addTable } from '../src/services/tables.js';
 import { addUser } from '../src/services/users.js';
 
 const pool = connectDatabase();
-const sampleUser = { displayName: 'Sample data' }; // The name in the activity log.
+const sampleUser = { displayName: 'Setup' }; // The name in the activity log.
 
 const isEmpty = async (query) => (await pool.query(`${query} LIMIT 1`)).rows.length === 0;
 
@@ -42,11 +42,11 @@ async function addStaff() {
   }
   await pool.query(
     'UPDATE settings SET cafe_name_en = $1, cafe_name_km = $2',
-    ['Krama Cup (SAMPLE)', 'ក្រមាខាប់ (គំរូ)'],
+    ['Krama Cup', 'ក្រមាខាប់'],
   );
-  await addUser(pool, { username: 'demo-owner', displayName: 'Sample Owner', password, role: 'owner' });
-  await addUser(pool, { username: 'demo-cashier', displayName: 'Sample Cashier', password, role: 'cashier' });
-  await addUser(pool, { username: 'demo-kitchen', displayName: 'Sample Kitchen', password, role: 'kitchen' });
+  await addUser(pool, { username: 'demo-owner', displayName: 'Owner', password, role: 'owner' });
+  await addUser(pool, { username: 'demo-cashier', displayName: 'Cashier', password, role: 'cashier' });
+  await addUser(pool, { username: 'demo-kitchen', displayName: 'Kitchen', password, role: 'kitchen' });
 }
 
 async function addMenu() {
