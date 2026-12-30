@@ -1,10 +1,11 @@
 // One order in a pop-up, with everything the cashier can do with it.
 import { api } from '/shared/api.js';
+import { customerLink } from '/shared/customer-view.js';
 import { button, element } from '/shared/dom.js';
 import { openDialog, openForm } from '/shared/form.js';
 import { text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
-import { showProblem } from '/shared/problem.js';
+import { moveOrder, STEP_BACK } from '/shared/move-order.js';
 import { canBePaid, openPay } from './pay.js';
 import { orderLines, orderTable } from '/shared/tickets.js';
 
@@ -16,24 +17,12 @@ const change = (order, path, body) => (
   api(`/api/staff/orders/${order.id}/${path}`, { method: 'PUT', body: { version: order.version, ...body } })
 );
 
-export async function moveOrder(event, order, status, reload) {
-  const pressed = event.currentTarget;
-  pressed.disabled = true;
-  try {
-    await change(order, 'status', { status });
-  } catch (error) {
-    showProblem(error);
-    pressed.disabled = false;
-  }
-  await reload();
-}
-
 export function openDetails(order, reload) {
   const { status } = order;
   const isPaid = Boolean(order.paidWith);
   const isOwner = document.body.dataset.role === 'owner';
   const next = { waiting: 'new', new: 'preparing', preparing: 'ready', ready: 'served' }[status];
-  const back = { preparing: 'new', ready: 'preparing', served: 'ready' }[status];
+  const back = STEP_BACK[status];
 
   // Closes this pop-up first, then does something else.
   const then = (work) => (event) => { dialog.close(); work(event); };
@@ -61,16 +50,19 @@ export function openDetails(order, reload) {
       element('span', {}, text('total')),
       element('strong', {}, formatUsd(order.totalCents)),
       element('small', {}, formatRiel(centsToRiel(order.totalCents, order.exchangeRate)))),
+    // First what the cashier needs most, then the rest.
     element('div', { class: 'details-buttons' },
-      canBePaid(order) && button(text('pay'), then(() => openPay([order], reload)), 'button-pay'),
+      next && button(text(`action_${next}`), move(next), 'button-main'),
+      canBePaid(order) && button(text('pay'), then(() => openPay([order], reload)), 'button-pay')),
+    element('div', { class: 'details-buttons details-more' },
       !isPaid && ['waiting', 'new', 'preparing'].includes(status)
         && element('a', { class: 'button', href: `edit.html?id=${order.id}` }, text('editOrder')),
       !isPaid && status !== 'cancelled' && button(text('discount'), then(() => askDiscount(order, reload))),
       back && button(text('stepBack', { status: text(`status_${back}`) }), move(back)),
       isPaid && isOwner && button(text('undoPayment'), then(() => askUndoPayment(order, reload))),
+      customerLink(`/o/${order.code}`, `${text('seeCustomerPage')} ↗`),
       status !== 'cancelled' && (isOwner || (!isPaid && status !== 'served'))
-        && button(text('cancelOrder'), then(() => askCancel(order, reload)), 'button-delete'),
-      next && button(text(`action_${next}`), move(next), 'button-main')),
+        && button(text('cancelOrder'), then(() => askCancel(order, reload)), 'button-delete')),
   );
   dialog.classList.add('details');
 }
@@ -78,7 +70,8 @@ export function openDetails(order, reload) {
 const askDiscount = (order, reload) => openForm({
   title: `${text('discount')} #${order.number}`,
   fields: [
-    { name: 'percent', type: 'number', label: text('discountPercent'), help: text('discountHelp') },
+    { name: 'percent', type: 'number', label: text('discountPercent'), help: text('discountHelp'),
+      suggestions: ['5', '10'] },
     { name: 'reason', label: text('reason'), maxLength: 200,
       suggestions: [text('reasonRegular'), text('reasonLate'), text('reasonStaff')] },
   ],

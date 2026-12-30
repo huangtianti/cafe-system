@@ -42,3 +42,4 @@ input {
 
 .logo { display: block; max-width: 120px; max-height: 96px; margin-top: 32px; }
 .logo:not([hidden]) + h1 { margin-top: 16px; }
+.help { margin-top: 16px; color: var(--quiet); }

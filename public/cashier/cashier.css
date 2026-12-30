@@ -7,7 +7,7 @@
 .ticket.is-waiting .ticket-head { border-bottom: 0; background: var(--brand); color: var(--on-brand); }
 .ticket.is-waiting .minutes { color: inherit; }
 .step { padding: 6px 16px 0; color: var(--quiet); font-weight: 500; }
-.ticket-total { display: flex; justify-content: flex-end; align-items: baseline; gap: 10px; padding: 0 16px 12px; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.ticket-total { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 0 16px 12px; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 
 .day { padding: 24px 20px 60px; }
 .day-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
@@ -34,7 +34,12 @@
 .paid-mark { padding: 0 10px; border-radius: 6px; background: #d9f0df; color: #14532d; font-weight: 600; }
 .ticket-total .paid-mark { margin-right: auto; font-size: 1rem; }
 .sections .count { display: inline-grid; place-items: center; min-width: 28px; padding: 0 6px; border-radius: 6px; background: var(--line); color: var(--ink); font-variant-numeric: tabular-nums; }
-.details-buttons .button-pay { border-color: var(--ink); background: var(--ink); color: #fff; }
+.sections .is-waiting { background: var(--brand); color: var(--on-brand); }
+.button-pay { border-color: var(--ink); background: var(--ink); color: #fff; }
+.ticket-total .button-pay { min-height: 46px; margin-right: auto; padding: 4px 14px; font-size: 1rem; }
+.details-buttons .button-pay { flex: 1 1 100%; min-height: 58px; color: #fff; }
+.details-more { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.details-more .button { min-height: 46px; padding: 4px 14px; font-weight: 500; }
 
 /* Orders to pay. */
 .unpaid { margin-bottom: 16px; }
@@ -61,3 +66,10 @@
 .khqr img { max-width: 100%; max-height: 46dvh; }
 .khqr-check { margin: 12px 0; font-weight: 500; }
 .paid { font-size: 1.5rem; font-weight: 700; color: #14532d; }
+
+/* Phone: "New order" stays at the bottom, close to the thumb. */
+@media (max-width: 700px) {
+  .sections .new-order { position: fixed; left: 12px; right: 12px; bottom: 12px; min-height: 58px; margin: 0; text-align: center; line-height: 2.4; box-shadow: 0 0 0 12px var(--page); }
+  main { padding-bottom: 100px; }
+  .toast { bottom: 90px; }
+}

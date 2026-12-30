@@ -11,9 +11,19 @@
 }
 .top-bar .cafe { font-weight: 600; font-size: 1.1rem; }
 .top-bar .logo { height: 40px; }
-.top-bar .role { color: var(--quiet); }
 .top-bar .space { flex: 1; }
 .top-bar .button { min-height: 46px; padding-block: 4px; }
+
+/* The switch between the owner, cashier, kitchen and customer screens. */
+.screens { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--page); }
+.screens > * { display: grid; place-items: center; min-height: 44px; padding: 2px 16px; border: 0; border-radius: 8px; color: inherit; font-weight: 500; text-decoration: none; }
+.top-bar .screens .button { background: none; font-weight: 500; }
+.screens a:hover, .top-bar .screens .button:hover { background: var(--line); }
+.screens [aria-current] { background: var(--ink); color: #fff; }
+.screens a[aria-current]:hover { background: var(--ink); }
+.table-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.table-links .button { display: grid; place-items: center; color: inherit; text-align: center; text-decoration: none; }
+
 .krama-strip { height: 14px; }
 
 main { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
@@ -29,13 +39,19 @@ main h1 { font-size: 1.7rem; margin-bottom: 8px; }
   max-width: calc(100vw - 32px);
   padding: 12px 20px;
   border-radius: 8px;
-  background: var(--problem);
+  background: var(--ink);
   color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
+.toast.is-problem { background: var(--problem); }
+.toast .button { min-height: 44px; padding: 4px 16px; background: none; }
 
 /* The row of links under the top bar. */
 .sections {
   position: sticky;
+  z-index: 2;
   top: 0;
   display: flex;
   gap: 4px;
@@ -56,3 +72,15 @@ main h1 { font-size: 1.7rem; margin-bottom: 8px; }
 .sections a[aria-current] { border-color: var(--brand); color: var(--ink); }
 .sections a:focus-visible { outline-offset: -3px; }
 .sections .space { flex: 1; }
+
+/* Phone: the cafe name, language and logout in one row, the screens below. */
+@media (max-width: 700px) {
+  .top-bar { gap: 8px; padding: 8px 12px; }
+  .top-bar .cafe { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top-bar .space, #staff-name { display: none; }
+  .top-bar .language button { min-width: 46px; padding-inline: 6px; font-size: 0.9rem; }
+  .top-bar #log-out { padding-inline: 10px; font-size: 0.9rem; }
+  .top-bar .sound { order: 2; flex-basis: 100%; }
+  .screens { order: 1; flex-basis: 100%; }
+  .screens > * { flex: 1 1 auto; padding-inline: 4px; font-size: 0.94rem; white-space: nowrap; }
+}

@@ -7,7 +7,7 @@ import { readLine } from '/shared/order-line.js';
 import { tableTitle } from '/shared/tickets.js';
 import { openCart } from './cart.js';
 import { openItem } from '/shared/item-sheet.js';
-import './owner-link.js';
+import './staff-bar.js';
 import { readCart, readSentOrders, saveCart } from './phone.js';
 
 const tableCode = location.pathname.split('/')[2];
@@ -59,8 +59,7 @@ function drawMenu() {
 const sentOrders = () => {
   const orders = readSentOrders().filter((order) => order.tableCode === tableCode);
   return element('nav', { class: 'sent-orders', hidden: orders.length === 0, 'aria-label': text('sentOrders') },
-    element('span', {}, text('sentOrders')),
-    orders.map((order) => element('a', { class: 'button', href: `/o/${order.code}` }, `#${order.number}`)));
+    orders.map((order) => element('a', { class: 'button', href: `/o/${order.code}` }, text('seeStatus', { number: order.number }))));
 };
 
 // The part below the search box. It changes with each letter.

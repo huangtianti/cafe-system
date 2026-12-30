@@ -1,14 +1,11 @@
 /* Order tickets on the cashier and kitchen screens. */
-.role-links { display: flex; gap: 8px; }
-.role-links a { display: grid; place-items: center; min-height: 46px; padding: 4px 12px; color: var(--quiet); font-weight: 500; text-decoration: none; }
-.role-links a:hover { color: var(--ink); }
 .sound { border-color: transparent; background: var(--ink); color: #fff; }
 .board-problem { padding: 10px 20px; background: var(--problem); color: #fff; }
 
 .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; max-width: none; padding: 20px; }
 .column > h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 1.25rem; }
 .column > h2 .count { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 6px; background: var(--line); font-variant-numeric: tabular-nums; }
-.column .empty { color: var(--quiet); }
+.column .empty { padding: 16px; border: 2px dashed var(--line); border-radius: 10px; color: var(--quiet); }
 
 .ticket { margin-bottom: 14px; border-radius: 10px; background: var(--card); overflow: hidden; }
 .ticket-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 16px; border-bottom: 2px dashed var(--line); }
@@ -18,9 +15,9 @@
 .is-late { color: var(--problem); font-weight: 600; }
 .changed { padding: 4px 16px; background: #ffe08a; font-weight: 600; }
 .ticket-note { margin: 0 16px 12px; padding: 6px 12px; border-radius: 6px; background: #fff1c9; overflow-wrap: anywhere; }
-.ticket-buttons { display: flex; gap: 8px; padding: 0 16px 16px; }
+.ticket-buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
 .ticket-buttons .button { min-height: 56px; }
-.ticket-buttons .button-main { flex: 1; font-size: 1.1rem; }
+.ticket-buttons .button-main { flex: 1 1 150px; font-size: 1.1rem; }
 
 .lines { margin: 0; padding: 6px 16px 10px; list-style: none; }
 .lines li { display: flex; gap: 12px; padding: 6px 0; }

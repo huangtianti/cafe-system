@@ -1,6 +1,6 @@
 // All orders of one day, also served and cancelled ones.
 import { api } from '/shared/api.js';
-import { element } from '/shared/dom.js';
+import { button, element } from '/shared/dom.js';
 import { text } from '/shared/language.js';
 import { formatUsd } from '/shared/money.js';
 import { orderTable } from '/shared/tickets.js';
@@ -36,7 +36,8 @@ export function drawDay(reload) {
         if (!event.target.value) return;
         day = event.target.value;
         loadDay(reload);
-      } })),
+      } }),
+      day !== today() && button(text('today'), () => { day = today(); loadDay(reload); })),
     ...(problem
       ? [element('p', { class: 'problem', role: 'alert' }, text(problem.message))]
       : [orders?.length === 0 && element('p', { class: 'empty' }, text('noOrders')),

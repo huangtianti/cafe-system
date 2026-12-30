@@ -3,7 +3,7 @@ import { api } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { nameOf, text } from '/shared/language.js';
 import { formatRiel, formatUsd } from '/shared/money.js';
-import { showProblem } from '/shared/problem.js';
+import { showProblem } from '/shared/message.js';
 
 const PAGE_SIZE = 50; // The server sends this many at a time.
 

@@ -72,6 +72,14 @@ test('only staff can see orders, and the kitchen can only see and move open ones
   await send('kitchen', 'PUT', `/staff/orders/${order.id}/cancel`, { version: 1, reason: 'x' }, 403);
 });
 
+test('the code of an order opens the page that its customer sees', async () => {
+  const order = await customerOrder();
+  const seen = await send('customer', 'GET', `/orders/${order.code}`);
+  assert.equal(seen.number, order.number);
+  assert.equal(seen.code, undefined); // The customer's page gets only what it needs.
+  assert.equal((await openOrders()).find((one) => one.id === order.id).code, order.code);
+});
+
 test('a customer order waits for the cashier, then goes through the kitchen', async () => {
   let order = await customerOrder();
   assert.equal(order.status, 'waiting');

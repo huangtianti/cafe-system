@@ -8,6 +8,13 @@ import { qrPicture } from './tables.js';
 
 const onlyId = Number(new URLSearchParams(location.search).get('id'));
 
+// "Table 3" in both languages. A table with a real name keeps only its name.
+function cardTitle({ name, isTakeaway }) {
+  if (isTakeaway) return `${words.km.takeaway} · ${words.en.takeaway}`;
+  if (!/^\d+$/.test(name)) return name;
+  return [words.km, words.en].map((language) => language.tableNumber.replace('{name}', name)).join(' · ');
+}
+
 try {
   const [cafe, tables] = await Promise.all([api('/api/cafe'), api('/api/owner/tables')]);
   document.querySelector('#cards').append(...tables
@@ -16,7 +23,7 @@ try {
       element('div', { class: 'krama' }),
       element('div', { class: 'cafe' }, cafe.nameKm, element('br'), cafe.nameEn),
       element('div', { class: 'table-name' },
-        table.isTakeaway ? `${words.km.takeaway} · ${words.en.takeaway}` : table.name),
+        cardTitle(table)),
       element('img', { src: qrPicture(table), alt: 'QR' }),
       element('div', { class: 'scan' },
         element('span', { lang: 'km' }, words.km.scanToOrder), element('br'), words.en.scanToOrder))));

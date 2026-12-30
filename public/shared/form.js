@@ -3,12 +3,19 @@
 import { api } from './api.js';
 import { button, element } from './dom.js';
 import { text } from './language.js';
+import { showDone } from './message.js';
 import { parseUsd } from './money.js';
 
 const badField = (field) => Object.assign(new Error('bad_field'), { field });
 
 let lastId = 0;
 const newId = () => `field-${lastId += 1}`;
+
+// "suggestions" are ready answers. One press fills them in.
+const withSuggestions = (input, { suggestions }) => (suggestions
+  ? element('div', {}, input, element('div', { class: 'suggestions' },
+    suggestions.map((words) => button(words, () => { input.value = words; }))))
+  : input);
 
 // Each kind of field gives back its element, and a function that reads its value.
 const fieldTypes = {
@@ -17,12 +24,7 @@ const fieldTypes = {
       id: field.id, value, maxlength: field.maxLength ?? 80, lang: field.lang,
       autocomplete: field.autocomplete ?? 'off', autocapitalize: field.autocapitalize, spellcheck: 'false',
     });
-    // "suggestions" are ready answers. One press fills them in.
-    const node = field.suggestions
-      ? element('div', {}, input, element('div', { class: 'suggestions' },
-        field.suggestions.map((words) => button(words, () => { input.value = words; }))))
-      : input;
-    return { node, read: () => input.value };
+    return { node: withSuggestions(input, field), read: () => input.value };
   },
 
   password(field) {
@@ -39,7 +41,7 @@ const fieldTypes = {
   number(field, value = '') {
     const input = element('input', { id: field.id, value, inputmode: 'numeric' });
     return {
-      node: input,
+      node: withSuggestions(input, field),
       read() {
         const digits = input.value.replaceAll(/[,\s]/g, '');
         if (!/^\d+$/.test(digits)) throw badField(field.name);
@@ -136,7 +138,7 @@ export function buildFields(fields, values = {}) {
       : element('label', { for: withId.id }, field.label);
     const node = element('div', { class: `field field-${field.type ?? 'text'}` },
       label, part.node, field.help && element('p', { class: 'help' }, field.help), problem);
-    return { name: field.name, node, read: part.read, problem };
+    return { name: field.name, type: field.type ?? 'text', node, read: part.read, problem };
   });
 
   return {
@@ -147,8 +149,12 @@ export function buildFields(fields, values = {}) {
     showError(error) {
       const part = parts.find((one) => one.name === error.field);
       if (!part) return false;
-      part.problem.textContent = text(error.message);
-      part.node.querySelector('input, select')?.focus();
+      const input = part.node.querySelector('input, select');
+      // The server only says "bad_field". Say what is wrong when we know it.
+      const isEmpty = part.type === 'text' && input.value.trim() === '';
+      const clearer = isEmpty ? 'empty_field' : { money: 'bad_price', number: 'bad_number' }[part.type];
+      part.problem.textContent = text(error.message === 'bad_field' && clearer ? clearer : error.message);
+      input?.focus();
       return true;
     },
   };
@@ -192,6 +198,7 @@ export function openForm({
     try {
       await action();
       dialog.close();
+      showDone(text('saved'));
     } catch (error) {
       buttons.forEach((one) => { one.disabled = false; });
       if (!built.showError(error)) problem.textContent = text(error.message);
@@ -214,6 +221,17 @@ export function openForm({
     element('button', { class: 'button button-main' }, saveLabel)));
   const dialog = openDialog(form);
 }
+
+// The Khmer and the English name. One of them may stay empty.
+export const nameFields = () => [
+  { name: 'nameKm', label: text('nameKm'), lang: 'km' },
+  { name: 'nameEn', label: text('nameEn'), lang: 'en', help: text('oneNameHelp') },
+];
+export const fillNames = (body) => ({
+  ...body,
+  nameKm: body.nameKm.trim() || body.nameEn,
+  nameEn: body.nameEn.trim() || body.nameKm,
+});
 
 // Sends the change from a "picture" field to the server.
 export async function savePicture(path, change) {

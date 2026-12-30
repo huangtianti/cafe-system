@@ -133,7 +133,7 @@ export function changeOrder(pool, id, data, work) {
 // Values from a browser go only into "values".
 export async function readOrders(db, condition, values) {
   const { rows } = await db.query(
-    `SELECT o.id, o.version, o.number, o.day::text, o.status, o.note, o.created_by AS "createdBy",
+    `SELECT o.id, o.code, o.version, o.number, o.day::text, o.status, o.note, o.created_by AS "createdBy",
             o.table_id AS "tableId", o.table_name AS "tableName", o.is_takeaway AS "isTakeaway",
             o.exchange_rate AS "exchangeRate", o.total_cents AS "totalCents",
             o.discount_percent AS "discountPercent", o.discount_cents AS "discountCents",
