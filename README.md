@@ -88,7 +88,7 @@ You need [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-
 
 ## Telegram
 
-The cafe gets a Telegram message for each new order.
+The cafe gets a Telegram message for each new order, and one when the cashier confirms a payment (cash or KHQR). Orders that are paid together come in one message.
 
 1. In Telegram, open **@BotFather**, send `/newbot`, and choose a name. BotFather gives you a token.
 2. Put the token in `.env`. Keep it secret, like a password.
@@ -146,7 +146,7 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 13. **Paid orders** cannot be edited or discounted. Only the owner can cancel one (this saves a refund) or undo a wrong payment.
 14. **Reports:** money belongs to the day it was paid, and a refund to the day it was given back. So the sales of an old day never change.
 15. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
-16. **Telegram:** `src/services/telegram.js` looks for new orders every 3 seconds and sends them one by one. The column `is_announced` remembers which ones were sent.
+16. **Telegram:** `src/services/telegram.js` looks for new orders and payments every 3 seconds and sends them one by one. The column `is_announced` in both tables remembers which ones were sent.
 17. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.
 
 | Folder | What is inside |
@@ -177,9 +177,9 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 
 - **Change a word on a screen:** edit `public/shared/words.js`, in both languages.
 - **Change a color of the light or dark mode:** edit the list at the top of `public/shared/base.css`. Use its names, such as `var(--card)`, in the other `.css` files.
-- **Change the database:** add a new file, such as `db/migrations/007_customer_name.sql`. Never edit a file that has already run.
+- **Change the database:** add a new file, such as `db/migrations/008_customer_name.sql`. Never edit a file that has already run.
 - **Change the login or order limits:** edit `loginLimits` or `orderLimits` in `src/middleware/security.js`.
-- **Change the Telegram message:** edit `orderMessage` in `src/services/telegram.js`.
+- **Change the Telegram messages:** edit `orderMessage` or `paymentMessage` in `src/services/telegram.js`.
 - **Change the cafe's name, color, logo or exchange rate:** use Cafe settings on the owner screen.
 - **Add a payment API later:** check the bank's message in a new file, then save the payment with `savePayment` in `src/services/payments.js`.
 - **Add a field to a form:** add it to the `fields` list in the section file, check it in the file in `src/services`, and add a column with a new migration.
