@@ -5,6 +5,7 @@ import { openDialog } from '/shared/form.js';
 import { text } from '/shared/language.js';
 import { centsToRiel, changeFor, formatRiel, formatUsd, parseUsd } from '/shared/money.js';
 import { orderTable } from '/shared/tickets.js';
+import { orderContents, sendChange } from './send-change.js';
 
 export const canBePaid = (order) => !order.paidWith && !['waiting', 'cancelled'].includes(order.status);
 
@@ -35,36 +36,39 @@ const totalOf = (orders) => orders.reduce((sum, order) => sum + order.totalCents
 // ---- The payment pop-up ----
 
 // Takes the money for one order, or for several orders of one table.
-export async function openPay(orders, reload) {
-  const totalCents = totalOf(orders);
-  const { exchangeRate } = orders.reduce((newest, order) => (order.id > newest.id ? order : newest));
-  const numbers = orders.map((order) => `#${order.number}`).join(', ');
+export function openPay(orders, reload) {
+  const typed = { usd: '', riel: '' }; // Stays when the order changes.
+  const title = element('h2', {});
+  const due = element('p', { class: 'due' });
+  const news = element('div', {}); // What is in the order now, when somebody changed it.
   const body = element('div', {});
   const problem = element('p', { class: 'problem', role: 'alert' });
 
   const methods = ['cash', 'khqr'].map((method) => {
-    const node = button(text(method), () => choose(method));
+    const node = button(text(method), () => { problem.textContent = ''; draw(method); });
     node.dataset.method = method;
     return node;
   });
   const dialog = openDialog(
-    element('div', { class: 'sheet-head' },
-      element('h2', {}, `${orderTable(orders[0])} ${numbers}`),
-      button(text('close'), () => dialog.close())),
-    element('p', { class: 'due' },
-      element('strong', {}, formatUsd(totalCents)),
-      element('span', {}, formatRiel(centsToRiel(totalCents, exchangeRate)))),
+    element('div', { class: 'sheet-head' }, title, button(text('close'), () => dialog.close())),
+    due,
     element('div', { class: 'methods' }, methods),
+    news,
     body,
     problem);
   dialog.classList.add('details', 'pay');
-  choose('cash');
+  draw('cash');
 
-  function choose(method) {
-    problem.textContent = '';
+  function draw(method) {
+    const totalCents = totalOf(orders);
+    const { exchangeRate } = orders.reduce((newest, order) => (order.id > newest.id ? order : newest));
+    title.textContent = `${orderTable(orders[0])} ${orders.map((order) => `#${order.number}`).join(', ')}`;
+    due.replaceChildren(
+      element('strong', {}, formatUsd(totalCents)),
+      element('span', {}, formatRiel(centsToRiel(totalCents, exchangeRate))));
     for (const node of methods) node.setAttribute('aria-pressed', String(node.dataset.method === method));
     body.replaceChildren(method === 'cash'
-      ? cashForm({ totalCents, exchangeRate, pay })
+      ? cashForm({ totalCents, exchangeRate, typed, pay })
       : khqrForm({ pay }));
   }
 
@@ -72,22 +76,40 @@ export async function openPay(orders, reload) {
     problem.textContent = '';
     pressed.disabled = true;
     try {
-      const change = await api('/api/staff/payments', {
+      const change = await sendChange(orders, (newest) => api('/api/staff/payments', {
         method: 'POST',
-        body: { ...details, orders: orders.map(({ id, version }) => ({ id, version })) },
-      });
+        body: { ...details, orders: newest.map(({ id, version }) => ({ id, version })) },
+      }));
       // Stays open: the cashier still has to give the change.
-      dialog.replaceChildren(
+      dialog.replaceChildren(...[
         element('p', { class: 'paid' }, text('paid')),
         details.method === 'cash' && element('p', { class: 'due' },
           element('span', {}, text('giveChange')), element('strong', {}, formatChange(change))),
-        element('div', { class: 'dialog-buttons' }, button(text('done'), () => dialog.close(), 'button-main')));
+        element('div', { class: 'dialog-buttons' }, button(text('done'), () => dialog.close(), 'button-main')),
+      ].filter(Boolean));
       dialog.querySelector('.button-main').focus();
     } catch (error) {
       problem.textContent = text(error.message);
       pressed.disabled = false;
+      if (error.newOrders) showNewOrders(error.newOrders, details.method);
     }
     await reload();
+  }
+
+  // Somebody else changed the order. The cashier sees it, and can go on here.
+  function showNewOrders(newOrders, method) {
+    const unpaid = newOrders.filter(canBePaid);
+    if (unpaid.length === 0) {
+      problem.textContent = text(newOrders.some((order) => order.paidWith) ? 'order_paid' : 'order_cancelled');
+      dialog.replaceChildren(dialog.firstElementChild, problem);
+      return;
+    }
+    orders = unpaid;
+    news.replaceChildren(...orders.flatMap((order) => [
+      orders.length > 1 && element('h3', {}, `#${order.number}`),
+      ...orderContents(order),
+    ]).filter(Boolean));
+    draw(method);
   }
 }
 
@@ -96,9 +118,10 @@ export function formatChange({ changeUsdCents, changeRiel }) {
   return changeRiel === 0 ? formatUsd(changeUsdCents) : `${formatUsd(changeUsdCents)} + ${formatRiel(changeRiel)}`;
 }
 
-function cashForm({ totalCents, exchangeRate, pay }) {
-  const usd = element('input', { id: 'cash-usd', inputmode: 'decimal', autocomplete: 'off', placeholder: '0' });
-  const riel = element('input', { id: 'cash-riel', inputmode: 'numeric', autocomplete: 'off', placeholder: '0' });
+// "typed" holds the two texts that the cashier typed.
+function cashForm({ totalCents, exchangeRate, typed, pay }) {
+  const usd = element('input', { id: 'cash-usd', value: typed.usd, inputmode: 'decimal', autocomplete: 'off', placeholder: '0' });
+  const riel = element('input', { id: 'cash-riel', value: typed.riel, inputmode: 'numeric', autocomplete: 'off', placeholder: '0' });
   const changeBox = element('div', { class: 'change', role: 'status' });
   const confirm = element('button', { class: 'button button-main' }, text('confirmCash'));
   let changeInDollars = true;
@@ -112,6 +135,7 @@ function cashForm({ totalCents, exchangeRate, pay }) {
   }
 
   function draw() {
+    Object.assign(typed, { usd: usd.value, riel: riel.value });
     const money = readMoney();
     const count = (useDollars) => money && changeFor({ totalCents, exchangeRate, useDollars, ...money });
     const inRiel = count(false);

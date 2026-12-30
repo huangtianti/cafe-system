@@ -184,6 +184,7 @@ export function ask(question, actionLabel) {
 
 // Opens a form. "save" gets the values. If it throws an error, the form stays
 // open and shows it. "remove" is { question, run }, and adds a Delete button.
+// "help" is a text, or an element that can change while the form is open.
 export function openForm({
   title, help, fields, values, save, remove, saveLabel = text('save'), cancelLabel = text('cancel'),
 }) {
@@ -210,7 +211,7 @@ export function openForm({
     run(() => save(built.read()));
   } },
   element('h2', {}, title),
-  help && element('p', { class: 'form-help' }, help),
+  help instanceof Node ? help : help && element('p', { class: 'form-help' }, help),
   built.nodes,
   problem,
   element('div', { class: 'dialog-buttons' },

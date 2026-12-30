@@ -8,6 +8,7 @@ import { nameOf, onLanguage, otherNameOf, text } from '/shared/language.js';
 import { centsToRiel, discountOf, formatRiel, formatUsd } from '/shared/money.js';
 import { MAX_NOTE, MAX_QUANTITY, readLine } from '/shared/order-line.js';
 import { tableTitle } from '/shared/tickets.js';
+import { sendChange } from './send-change.js';
 
 const orderId = Number(new URLSearchParams(location.search).get('id')) || null;
 const page = document.querySelector('#edit');
@@ -187,7 +188,9 @@ async function send(event) {
   };
   try {
     if (order) {
-      await api(`/api/staff/orders/${order.id}`, { method: 'PUT', body: { ...body, version: order.version } });
+      await sendChange([order], ([{ id, version }]) => (
+        api(`/api/staff/orders/${id}`, { method: 'PUT', body: { ...body, version } })
+      ));
       showDoneLater('saved');
       return location.replace('/cashier/');
     }

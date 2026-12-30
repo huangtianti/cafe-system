@@ -6,16 +6,11 @@ import { openDialog, openForm } from '/shared/form.js';
 import { text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
 import { moveOrder, STEP_BACK } from '/shared/move-order.js';
+import { orderTable } from '/shared/tickets.js';
 import { canBePaid, openPay } from './pay.js';
-import { orderLines, orderTable } from '/shared/tickets.js';
+import { orderContents, sendChange } from './send-change.js';
 
 const time = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Phnom_Penh' });
-
-// Every change sends the version that is on the screen. If somebody else
-// changed the order first, the server refuses and the screen loads again.
-const change = (order, path, body) => (
-  api(`/api/staff/orders/${order.id}/${path}`, { method: 'PUT', body: { version: order.version, ...body } })
-);
 
 export function openDetails(order, reload) {
   const { status } = order;
@@ -41,15 +36,7 @@ export function openDetails(order, reload) {
       !isPaid && status !== 'cancelled' && text('notPaid'),
     ].filter(Boolean).join(', ')),
     order.cancelReason && element('p', { class: 'ticket-note' }, order.cancelReason),
-    orderLines(order, (item) => element('span', { class: 'amount' }, formatUsd(item.totalCents))),
-    order.note && element('p', { class: 'ticket-note' }, order.note),
-    order.discountPercent > 0 && element('p', { class: 'sum' },
-      element('span', {}, `${text('discount')} ${order.discountPercent}%, ${order.discountReason}`),
-      element('span', { class: 'amount' }, `−${formatUsd(order.discountCents)}`)),
-    element('p', { class: 'sum sum-total' },
-      element('span', {}, text('total')),
-      element('strong', {}, formatUsd(order.totalCents)),
-      element('small', {}, formatRiel(centsToRiel(order.totalCents, order.exchangeRate)))),
+    orderContents(order, element('small', {}, formatRiel(centsToRiel(order.totalCents, order.exchangeRate)))),
     // First what the cashier needs most, then the rest.
     element('div', { class: 'details-buttons' },
       next && button(text(`action_${next}`), move(next), 'button-main'),
@@ -67,7 +54,7 @@ export function openDetails(order, reload) {
   dialog.classList.add('details');
 }
 
-const askDiscount = (order, reload) => openForm({
+const askDiscount = (order, reload) => openChange(order, reload, 'discount', {
   title: `${text('discount')} #${order.number}`,
   fields: [
     { name: 'percent', type: 'number', label: text('discountPercent'), help: text('discountHelp'),
@@ -76,39 +63,56 @@ const askDiscount = (order, reload) => openForm({
       suggestions: [text('reasonRegular'), text('reasonLate'), text('reasonStaff')] },
   ],
   values: { percent: order.discountPercent || '', reason: order.discountReason },
-  async save(body) {
-    await saveForm(change(order, 'discount', body), reload);
-  },
 });
 
-const askCancel = (order, reload) => openForm({
+const askCancel = (order, reload) => openChange(order, reload, 'cancel', {
   title: `${text('cancelOrder')} #${order.number}`,
   saveLabel: text('cancelOrder'),
   cancelLabel: text('keepOrder'),
-  help: order.paidWith && text('refundHelp', { amount: formatUsd(order.totalCents) }),
+  helpFor: (one) => one.paidWith && text('refundHelp', { amount: formatUsd(one.totalCents) }),
   fields: [{ name: 'reason', label: text('reason'), maxLength: 200,
     suggestions: [text('reasonChangedMind'), text('reasonMistake'), text('reasonSoldOut'), text('reasonNobody')] }],
-  async save(body) {
-    await saveForm(change(order, 'cancel', body), reload);
-  },
 });
 
 // For a mistake, such as KHQR instead of cash. Only the owner has this button.
-const askUndoPayment = (order, reload) => openForm({
+const askUndoPayment = (order, reload) => openChange(order, reload, 'undo-payment', {
   title: `${text('undoPayment')} #${order.number}`,
   saveLabel: text('undoPayment'),
-  help: text('undoPaymentHelp'),
+  helpFor: () => text('undoPaymentHelp'),
   fields: [{ name: 'reason', label: text('reason'), maxLength: 200, suggestions: [text('reasonWrongMethod')] }],
-  async save(body) {
-    await saveForm(change(order, 'undo-payment', body), reload);
-  },
 });
 
-// Loads the screen again after a change, and also when somebody else was first.
-async function saveForm(change, reload) {
-  try {
-    await change;
-  } finally {
-    await reload();
-  }
+// A form that changes one order. "path" is the end of the server's address, and
+// helpFor(order) gives the text above the fields. When somebody else changed the
+// order, the form shows the new one, and the next press is for that one.
+function openChange(order, reload, path, { helpFor = () => null, ...form }) {
+  let shown = order;
+  const help = element('div', {});
+  const draw = (...contents) => {
+    const words = helpFor(shown);
+    help.replaceChildren(...[...contents, words && element('p', { class: 'form-help' }, words)].filter(Boolean));
+  };
+  draw();
+
+  openForm({
+    ...form,
+    help,
+    async save(body) {
+      try {
+        await sendChange([shown], ([{ id, version }]) => (
+          api(`/api/staff/orders/${id}/${path}`, { method: 'PUT', body: { version, ...body } })
+        ));
+      } catch (error) {
+        if (error.newOrders) {
+          [shown] = error.newOrders;
+          draw(...orderContents(shown));
+          if (shown.status === 'cancelled') error.message = 'order_cancelled';
+          else if (shown.paidWith && document.body.dataset.role !== 'owner') error.message = 'order_paid';
+        }
+        throw error;
+      } finally {
+        await reload();
+      }
+    },
+  });
 }
