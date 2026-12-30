@@ -83,7 +83,7 @@ function draw() {
     // Customers save the picture and open it in their bank app, or scan it with another phone.
     // Not before the cafe has accepted the order.
     !['waiting', 'cancelled'].includes(status) && !order.isPaid && order.khqrUrl && element('figure', {},
-      element('img', { src: order.khqrUrl, alt: 'KHQR' }),
+      element('img', { class: 'qr', src: order.khqrUrl, alt: 'KHQR' }),
       element('a', { class: 'button', href: order.khqrUrl, download: true }, text('saveKhqr')),
       element('figcaption', { class: 'help' }, text('khqrCustomerHelp'))),
     sent && element('a', { class: 'button more', href: `/t/${sent.tableCode}` }, text('orderMore')),

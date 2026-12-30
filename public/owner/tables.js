@@ -28,7 +28,7 @@ export function draw(tables, reload) {
       text(isLocalAddress ? 'localAddress' : 'qrAddress', { address: location.origin })),
     element('div', { class: 'tables' }, tables.map((table) => element('section', { class: 'block table' },
       element('h2', {}, tableTitle(table)),
-      element('img', { src: qrPicture(table), alt: `QR: ${tableTitle(table)}`, width: 180, height: 180 }),
+      element('img', { class: 'qr', src: qrPicture(table), alt: `QR: ${tableTitle(table)}`, width: 200, height: 200 }),
       element('div', { class: 'row-buttons' },
         customerLink(`/t/${table.code}`, `${text('openMenu')} ↗`, 'button-small'),
         button(text('print'), () => printTables(`?id=${table.id}`), 'button-small'),

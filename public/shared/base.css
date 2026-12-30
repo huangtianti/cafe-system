@@ -116,5 +116,6 @@ button, input { font: inherit; color: inherit; }
 .theme .sun, [data-theme='dark'] .theme .moon { display: none; }
 [data-theme='dark'] .theme .sun { display: block; }
 
-/* QR codes need white around them, also in dark mode. */
-[data-theme='dark'] img:is([alt='KHQR'], [alt^='QR']) { padding: 10px; border-radius: 14px; background: #fff; }
+/* A phone can read a QR code only with white behind and around it. So this is
+   always white, in light and in dark mode. */
+.qr { padding: 14px; border-radius: 14px; background: #fff; }

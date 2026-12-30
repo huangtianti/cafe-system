@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdir } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import { after, before, test } from 'node:test';
 import sharp from 'sharp';
 import { PASSWORD, startTestApp } from './helpers.js';
@@ -245,6 +245,45 @@ test('cafe details: color, exchange rate, logo and KHQR picture', async () => {
   assert.equal((await (await cafe.visitor().get('/api/cafe')).json()).logoUrl, settings.logoUrl);
   await send('DELETE', '/settings/khqr');
   assert.equal((await send('GET', '/settings')).khqrUrl, null);
+});
+
+// A black square on nothing: the way that some bank apps save a KHQR picture.
+const clearPicture = () => sharp({ create: { width: 400, height: 400, channels: 4, background: '#00000000' } })
+  .composite([{ input: { create: { width: 200, height: 400, channels: 3, background: '#000000' } }, left: 0, top: 0 }])
+  .png().toBuffer();
+
+async function checkWhiteKhqr(url) {
+  const file = Buffer.from(await (await cafe.visitor().get(url)).arrayBuffer());
+  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+  const color = (x, y) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
+  assert.deepEqual([info.width, info.height, info.channels], [480, 480, 3]);
+  assert.deepEqual(color(5, 240), [255, 255, 255], 'white around the code');
+  assert.deepEqual(color(60, 240), [0, 0, 0], 'the code itself');
+  assert.deepEqual(color(400, 240), [255, 255, 255], 'white behind the code');
+}
+
+test('a KHQR picture always gets white behind and around the code', async () => {
+  // Loaded here, after helpers.js has chosen the test folder for pictures.
+  const { repairKhqrPicture } = await import('../src/services/settings.js');
+  const { url } = await upload('/settings/khqr', await clearPicture());
+  await checkWhiteKhqr(url);
+  await repairKhqrPicture(cafe.pool); // Already good: nothing changes.
+  assert.equal((await send('GET', '/settings')).khqrUrl, url);
+
+  // A picture from an older version is made again when the app starts.
+  await writeFile(`${process.env.UPLOADS_FOLDER}/old.png`, await clearPicture());
+  await cafe.pool.query(`UPDATE settings SET khqr_file = 'old.png'`);
+  await repairKhqrPicture(cafe.pool);
+  const repaired = (await send('GET', '/settings')).khqrUrl;
+  assert.notEqual(repaired, '/uploads/old.png');
+  await checkWhiteKhqr(repaired);
+
+  // The app also starts when the file is lost, or when there is no picture.
+  await cafe.pool.query(`UPDATE settings SET khqr_file = 'lost.png'`);
+  await repairKhqrPicture(cafe.pool);
+  assert.equal((await send('GET', '/settings')).khqrUrl, '/uploads/lost.png');
+  await send('DELETE', '/settings/khqr');
+  await repairKhqrPicture(cafe.pool);
 });
 
 test('the activity log gives older entries page by page', async () => {
