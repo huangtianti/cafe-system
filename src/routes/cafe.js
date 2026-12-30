@@ -13,8 +13,11 @@ export function cafeRoutes(pool) {
   // The cafe's color, as CSS. The other style files use var(--brand).
   router.get('/theme.css', async (req, res) => {
     const { brandColor } = await getSettings(pool);
+    const onBrand = textColorOn(brandColor);
+    // Colored words on a white page. A light color, such as yellow, would be hard to read.
+    const brandText = onBrand === '#ffffff' ? brandColor : 'var(--ink)';
     res.set('Cache-Control', 'no-cache').type('css').send(
-      `:root { --brand: ${brandColor}; --on-brand: ${textColorOn(brandColor)}; }\n`,
+      `:root { --brand: ${brandColor}; --on-brand: ${onBrand}; --brand-text: ${brandText}; }\n`,
     );
   });
 

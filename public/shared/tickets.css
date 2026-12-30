@@ -1,20 +1,20 @@
 /* Order tickets on the cashier and kitchen screens. */
-.sound { border-color: transparent; background: var(--ink); color: #fff; }
-.board-problem { padding: 10px 20px; background: var(--problem); color: #fff; }
+.sound { border-color: transparent; background: var(--ink); color: var(--on-ink); }
+.board-problem { padding: 10px 20px; background: var(--danger); color: #fff; }
 
-.columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; max-width: none; padding: 20px; }
+.columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; align-items: start; max-width: none; padding: 24px 28px; }
 .column > h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 1.25rem; }
-.column > h2 .count { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 6px; background: var(--line); font-variant-numeric: tabular-nums; }
-.column .empty { padding: 16px; border: 2px dashed var(--line); border-radius: 10px; color: var(--quiet); }
+.column > h2 .count { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-variant-numeric: tabular-nums; }
+.column .empty { padding: 18px; border: 1px dashed var(--field); border-radius: 18px; color: var(--quiet); }
 
-.ticket { margin-bottom: 14px; border-radius: 10px; background: var(--card); overflow: hidden; }
-.ticket-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 16px; border-bottom: 2px dashed var(--line); }
-.number { font-size: 1.7rem; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.ticket { margin-bottom: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+.ticket-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 16px 4px; }
+.number { font-size: 1.7rem; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .table { flex: 1; font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .minutes { color: var(--quiet); font-variant-numeric: tabular-nums; }
 .is-late { color: var(--problem); font-weight: 600; }
-.changed { padding: 4px 16px; background: #ffe08a; font-weight: 600; }
-.ticket-note { margin: 0 16px 12px; padding: 6px 12px; border-radius: 6px; background: #fff1c9; overflow-wrap: anywhere; }
+.changed { padding: 4px 16px; background: var(--yellow); font-weight: 600; }
+.ticket-note { margin: 0 16px 12px; padding: 8px 14px; border-radius: 14px; background: var(--yellow); overflow-wrap: anywhere; }
 .ticket-buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 16px; }
 .ticket-buttons .button { min-height: 56px; }
 .ticket-buttons .button-main { flex: 1 1 150px; font-size: 1.1rem; }
