@@ -290,7 +290,11 @@ export const words = {
 
     // Reports.
     reports: 'Reports',
+    week: 'Week',
     month: 'Month',
+    weekdays: 'Mon Tue Wed Thu Fri Sat Sun',
+    salesEachDay: 'Sales each day',
+    bestDay: 'best day',
     earlier: 'Earlier',
     later: 'Later',
     sales: 'Sales',
@@ -631,7 +635,11 @@ export const words = {
     khqrCustomerHelp: 'ឬបង់តាមកម្មវិធីធនាគាររបស់អ្នក រួចបង្ហាញការបង់ប្រាក់ជូនបុគ្គលិក។',
 
     reports: 'របាយការណ៍',
+    week: 'សប្ដាហ៍',
     month: 'ខែ',
+    weekdays: 'ចន្ទ អង្គារ ពុធ ព្រហ សុក្រ សៅរ៍ អាទិត្យ',
+    salesEachDay: 'ប្រាក់លក់បានតាមថ្ងៃ',
+    bestDay: 'ថ្ងៃលក់បានច្រើនជាងគេ',
     earlier: 'មុន',
     later: 'បន្ទាប់',
     sales: 'ប្រាក់លក់បាន',

@@ -144,7 +144,7 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 11. **Discounts and cancelled orders** need a reason, and both are written in the owner's activity log. The owner sets the largest cashier discount in Cafe settings.
 12. **Payments:** the cashier types the dollars and riel, and the screen shows the change. The server counts it again in `src/services/payments.js` with `changeFor` from `public/shared/money.js`. A payment can pay for several orders of one table. For KHQR, the cashier checks the bank app and confirms by hand.
 13. **Paid orders** cannot be edited or discounted. Only the owner can cancel one (this saves a refund) or undo a wrong payment.
-14. **Reports:** money belongs to the day it was paid, and a refund to the day it was given back. So the sales of an old day never change.
+14. **Reports:** money belongs to the day it was paid, and a refund to the day it was given back. So the sales of an old day never change. The Week and Month views have a chart, drawn by `public/owner/sales-chart.js` without a chart library. A week starts on Monday (`periodOf` in `public/owner/report-math.js`).
 15. **Pictures:** the server makes a new, small copy of each picture in the `uploads` folder. The database keeps only the file name.
 16. **Telegram:** `src/services/telegram.js` looks for new orders every 3 seconds and sends them one by one. The column `is_announced` remembers which ones were sent.
 17. **Roles:** the server checks the role before it sends any page or data. Hiding a button is never the protection.

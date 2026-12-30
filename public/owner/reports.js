@@ -1,27 +1,21 @@
-// Owner: sales of a day or a month, with files for Excel.
+// Owner: sales of a day, a week or a month, with a chart and files for Excel.
 import { api } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { getLanguage, nameOf, text } from '/shared/language.js';
 import { formatRiel, formatUsd } from '/shared/money.js';
 import { orderTable } from '/shared/tickets.js';
+import { fillDays, moveDays, periodOf } from './report-math.js';
+import { salesChart } from './sales-chart.js';
 
-// Dates are texts such as 2026-12-31. All of them mean a day in Phnom Penh.
+// The day in Phnom Penh now, such as 2026-12-31.
 export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Phnom_Penh' });
-const moveDays = (day, days) => {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-};
-const firstOfMonth = (day) => `${day.slice(0, 7)}-01`;
-const lastOfMonth = (day) => moveDays(firstOfMonth(moveDays(firstOfMonth(day), 31)), -1);
 const showDay = (day) => day.split('-').reverse().join('/');
 
 // What the owner chose. It stays when they open another section and come back.
-let isMonth = false;
+let view = 'day'; // Or 'week' or 'month'.
 let day = today();
 
-const period = () => (isMonth ? { from: firstOfMonth(day), to: lastOfMonth(day) } : { from: day, to: day });
-const query = () => new URLSearchParams(period());
+const query = () => new URLSearchParams(periodOf(view, day));
 
 export const load = () => api(`/api/owner/reports?${query()}`);
 
@@ -29,15 +23,14 @@ export function draw(report, reload) {
   const { totals, days, methods, cash, bestSellers, discounts, cancelled } = report;
   const show = (change) => () => { change(); reload(); };
 
-  const kind = (month, label) => {
-    const node = button(text(label), show(() => { isMonth = month; }));
-    node.setAttribute('aria-pressed', String(isMonth === month));
+  const period = periodOf(view, day);
+
+  const choice = (name) => {
+    const node = button(text(name), show(() => { view = name; }));
+    node.setAttribute('aria-pressed', String(view === name));
     return node;
   };
-  const step = (sign, label, direction) => {
-    const target = isMonth
-      ? (direction < 0 ? firstOfMonth(moveDays(firstOfMonth(day), -1)) : moveDays(lastOfMonth(day), 1))
-      : moveDays(day, direction);
+  const step = (sign, label, target) => {
     const node = button(sign, show(() => { day = target; }));
     node.setAttribute('aria-label', text(label));
     node.disabled = target > today();
@@ -47,18 +40,18 @@ export function draw(report, reload) {
   return [
     element('div', { class: 'section-head' },
       element('h1', {}, text('reports')),
-      element('div', { class: 'two-choices' }, kind(false, 'day'), kind(true, 'month'))),
+      element('div', { class: 'choices' }, ['day', 'week', 'month'].map(choice))),
     element('div', { class: 'period' },
-      step('‹', 'earlier', -1),
-      isMonth
-        ? element('strong', {}, showDay(day).slice(3))
-        : element('input', { type: 'date', value: day, max: today(), 'aria-label': text('day'), onchange: (event) => {
+      step('‹', 'earlier', moveDays(period.from, -1)),
+      view === 'month' && element('strong', {}, showDay(day).slice(3)),
+      view === 'week' && element('strong', {}, `${showDay(period.from).slice(0, 5)} – ${showDay(period.to)}`),
+      view === 'day' && element('input', { type: 'date', value: day, max: today(), 'aria-label': text('day'), onchange: (event) => {
           if (!event.target.value) return;
           day = event.target.value;
           reload();
         } }),
-      step('›', 'later', 1),
-      day !== today() && button(text('today'), show(() => { day = today(); }))),
+      step('›', 'later', moveDays(period.to, 1)),
+      period.to < today() && button(text('today'), show(() => { day = today(); }))),
 
     element('section', { class: 'block sales' },
       element('div', { class: 'sales-main' },
@@ -72,9 +65,10 @@ export function draw(report, reload) {
         fact('cashIn', `${formatUsd(cash.usdCents)}, ${formatRiel(cash.riel)}`)),
       element('details', {}, element('summary', {}, text('aboutNumbers')), element('p', { class: 'help' }, text('cashInHelp')))),
 
+    view !== 'day' && days.length > 0 && salesChart(fillDays(period, days), today()),
     table('bestSellers', ['item', 'sold', 'sales'], bestSellers.map((item) => (
       [nameOf(item), item.quantity, formatUsd(item.totalCents)]))),
-    isMonth && table('eachDay', ['day', 'paidOrders', 'sales'], days.map((one) => (
+    view !== 'day' && table('eachDay', ['day', 'paidOrders', 'sales'], days.map((one) => (
       [showDay(one.day), one.orders, formatUsd(one.salesCents - one.refundCents)]))),
     table('cancelledOrders', ['order', 'reason', 'total'], cancelled.map((order) => (
       [`#${order.number} ${orderTable(order)}, ${showDay(order.day)}`, order.reason, formatUsd(order.totalCents)]))),
