@@ -26,21 +26,22 @@
 
 :root {
   color-scheme: light;
-  --ink: #111318;       /* Words, and the main buttons. */
-  --on-ink: #ffffff;    /* Words on the main buttons. */
-  --quiet: #666a73;
-  --line: #e5e6e9;
-  --field: #8a8e97;     /* The edge of a field where people type. */
-  --page: #ffffff;
-  --card: #ffffff;
-  --soft: #f3f3f5;      /* Gray behind small parts. */
+  --ink: #111318;       /* Words, and small dark parts. */
+  --on-ink: #ffffff;    /* Words on dark parts. */
+  --quiet: #565b66;
+  --line: #d8dbe2;
+  --field: #7f848f;     /* The edge of a field where people type. */
+  --page: color-mix(in srgb, var(--brand) 5%, #eff0f4); /* Behind the cards. */
+  --card: #ffffff;      /* Cards, pop-ups and the bars at the top. */
+  --soft: #eceef2;      /* Gray behind small parts. */
+  --shadow: 0 1px 2px rgb(16 24 40 / 7%), 0 4px 14px rgb(16 24 40 / 7%);
   --problem: #b3132b;
   --danger: #b3132b;
   --yellow: #fff1c9;
   --green: #dcf3e3;
   --green-text: #14532d;
   --focus: #1f6feb;
-  --tint: color-mix(in srgb, var(--brand) 10%, var(--card)); /* The cafe's color, very light. */
+  --tint: color-mix(in srgb, var(--brand) 12%, var(--card)); /* The cafe's color, very light. */
   --brand-line: var(--brand); /* Lines and bars in the cafe's color. */
 }
 
@@ -51,18 +52,19 @@
   --ink: #f2f3f5;
   --on-ink: #111318;
   --quiet: #a4a8b1;
-  --line: #2f3238;
+  --line: #363a42;
   --field: #7b808b;
   --page: #121316;
-  --card: #1b1d21;
-  --soft: #282b31;
+  --card: #1e2025;
+  --soft: #2b2e35;
+  --shadow: none;
   --problem: #ff8f98;
   --yellow: #40351a;
   --green: #183a27;
   --green-text: #9be3b5;
   --focus: #7fb0ff;
   --tint: color-mix(in srgb, var(--brand) 28%, var(--card));
-  --brand-text: color-mix(in srgb, var(--brand) 45%, #ffffff);
+  --brand-text: color-mix(in srgb, var(--brand) 32%, #ffffff);
   --brand-line: color-mix(in srgb, var(--brand) 70%, #ffffff);
 }
 
@@ -98,8 +100,8 @@ button, input { font: inherit; color: inherit; }
 }
 .button:hover { border-color: var(--quiet); }
 .button:disabled { opacity: 0.45; cursor: default; }
-.button-main { border-color: transparent; background: var(--ink); color: var(--on-ink); }
-.button-main:hover { border-color: transparent; opacity: 0.86; }
+.button-main { border-color: var(--brand-line); background: var(--brand); color: var(--on-brand); }
+.button-main:hover { border-color: var(--brand-line); opacity: 0.88; }
 
 /* The two-language switch. The chosen language is bold and dark. */
 .language { display: inline-flex; }
