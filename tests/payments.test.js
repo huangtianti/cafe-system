@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import sharp from 'sharp';
-import { toCsv } from '../src/services/reports.js';
+import { inflateRawSync } from 'node:zlib';
+import { makeExcel } from '../src/services/excel.js';
 import { startTestApp } from './helpers.js';
 
 let cafe;
@@ -194,25 +195,102 @@ test('an empty report works, and wrong days are refused', async () => {
   assert.deepEqual((await report('2026-03-01')).totals, { orders: 0, salesCents: 0, refundCents: 0 });
   for (const query of ['', 'from=2026-03-01', 'from=2026-03-02&to=2026-03-01', 'from=2026-02-30&to=2026-03-01', 'from=2025-01-01&to=2026-12-31', `from=2026-01-01'&to=x`]) {
     await send('owner', 'GET', `/owner/reports?${query}`, undefined, 400);
-    await send('owner', 'GET', `/owner/reports/orders.csv?${query}`, undefined, 400);
+    await send('owner', 'GET', `/owner/reports/orders.xlsx?${query}`, undefined, 400);
   }
   await send('cashier', 'GET', '/owner/reports?from=2026-03-01&to=2026-03-01', undefined, 403);
-  await send('cashier', 'GET', '/owner/reports/orders.csv?from=2026-03-01&to=2026-03-01', undefined, 403);
+  await send('cashier', 'GET', '/owner/reports/orders.xlsx?from=2026-03-01&to=2026-03-01', undefined, 403);
 });
 
-test('CSV files open in Excel, and cannot hide a formula', async () => {
+// Reads one file out of a zip, such as an Excel file.
+function unzip(file, name) {
+  let place = 0;
+  while (file.readUInt32LE(place) === 0x04034b50) {
+    const [size, nameLength] = [file.readUInt32LE(place + 18), file.readUInt16LE(place + 26)];
+    const start = place + 30 + nameLength;
+    if (file.toString('utf8', place + 30, start) === name) return inflateRawSync(file.subarray(start, start + size)).toString();
+    place = start + size;
+  }
+  throw new Error(`${name} is not in the zip`);
+}
+
+// Gives back the lines of the table: texts, and numbers as numbers.
+function readExcel(file) {
+  const plain = (text) => text.replace(/&#(\d+);/g, (all, code) => String.fromCharCode(code));
+  return [...unzip(file, 'xl/sheet.xml').matchAll(/<row [^>]*>(.*?)<\/row>/gs)].map(([, row]) => (
+    [...row.matchAll(/<c [^>]*?(?:\/>|>(.*?)<\/c>)/gs)].map(([, inside]) => {
+      if (!inside) return null;
+      const words = inside.match(/<t [^>]*>(.*?)<\/t>/s);
+      return words ? plain(words[1]) : Number(inside.match(/<v>(.*?)<\/v>/)[1]);
+    })));
+}
+
+async function download(name, from, to = from, lang = 'en') {
+  const response = await people.owner.get(`/api/owner/reports/${name}.xlsx?from=${from}&to=${to}&lang=${lang}`);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /spreadsheetml/);
+  assert.match(response.headers.get('content-disposition'), new RegExp(`${name}-${from}.*\\.xlsx`));
+  return readExcel(Buffer.from(await response.arrayBuffer()));
+}
+const excelDay = (date) => (Date.parse(date) - Date.parse('1899-12-30')) / 86_400_000;
+
+test('the Excel files use the words of the screens', async () => {
   const order = await newOrder(2);
-  await pay([order], cash, 200);
+  await pay([order], cash);
   const today = await day();
-  const get = async (name) => {
-    const response = await people.owner.get(`/api/owner/reports/${name}.csv?from=${today}&to=${today}`);
-    assert.match(response.headers.get('content-type'), /text\/csv/);
-    assert.match(response.headers.get('content-disposition'), new RegExp(`${name}-${today}`));
-    return Buffer.from(await response.arrayBuffer()).toString();
-  };
-  const orders = await get('orders');
-  assert.ok(orders.startsWith('\uFEFFDay,Order,'));
-  assert.match(orders, new RegExp(`\r\n${today},${order.number},\\d\\d:\\d\\d,1,new,4.50,0.00,4.50,4000,cash,${today},Test cashier,0.00,,\r\n`));
-  assert.match(await get('items'), /\r\nCake,ខ្មែរ Cake,2,4.50\r\n/);
-  assert.equal(toCsv([['=1+1', 'a"b', 'x,y', -5, '-5', 'two\nlines']]), `\uFEFF'=1+1,"a""b","x,y",-5,'-5,"two\nlines"\r\n`);
+  const [titles, row, total] = await download('orders', today);
+  const get = (title) => row[titles.indexOf(title)];
+  assert.equal(get('Day'), excelDay(today));
+  assert.equal(get('Order'), order.number);
+  assert.deepEqual(['Table', 'Status', 'Price', 'Sales', 'Not paid', 'Payment', 'Taken by'].map(get),
+    ['Table 1', 'Accepted', 4.5, 4.5, null, 'Cash', 'Test cashier']);
+  assert.equal(get('Paid on'), excelDay(today));
+  assert.equal(total[titles.indexOf('Sales')], 4.5);
+
+  const khmer = await download('orders', today, today, 'km');
+  assert.equal(khmer[1][3], 'តុលេខ 1');
+  assert.equal(khmer[1][4], 'បានទទួលហើយ');
+  assert.deepEqual(await download('items', today), [
+    ['Name in Khmer', 'Name in English', 'Sold', 'Price'], ['ខ្មែរ Cake', 'Cake', 2, 4.5], ['Total', null, 2, 4.5]]);
+  assert.equal((await download('orders', '2026-03-01')).length, 2); // Only the titles and the total.
+});
+
+test('the sales in the orders file are the same as in the report', async () => {
+  const today = await day();
+  const oldDay = new Date(Date.parse(today) - 40 * 86_400_000).toISOString().slice(0, 10);
+  const [a, cancelled, wrong, unpaid, old] = [await newOrder(1), await newOrder(2), await newOrder(3), await newOrder(4), await newOrder(5)];
+  await pay([a, cancelled], { ...cash, usdCents: 1000 });
+  await send('owner', 'PUT', `/staff/orders/${cancelled.id}/cancel`, { version: 2, reason: 'left' });
+  // Paid three times, because two payments were a mistake.
+  for (const method of ['khqr', 'khqr']) {
+    await pay([await read(wrong)], { method });
+    await send('owner', 'PUT', `/staff/orders/${wrong.id}/undo-payment`, { version: (await read(wrong)).version, reason: 'was cash' });
+  }
+  await pay([await read(wrong)], { method: 'khqr' });
+  // An old order. It was paid on that day, and the money went back today.
+  await pay([old], { method: 'khqr' });
+  await cafe.pool.query(`UPDATE payments SET day = $2 WHERE id = (SELECT payment_id FROM orders WHERE id = $1)`, [old.id, oldDay]);
+  await cafe.pool.query(`UPDATE orders SET day = $2 WHERE id = $1`, [old.id, oldDay]);
+  await send('owner', 'PUT', `/staff/orders/${old.id}/cancel`, { version: 2, reason: 'bad' });
+
+  for (const [from, to, sales, notPaid] of [
+    [today, today, 2.25 + 6.75 - 11.25, 9], [oldDay, oldDay, 11.25, null], [oldDay, today, 9, 9],
+  ]) {
+    const { totals } = await report(from, to);
+    const rows = await download('orders', from, to);
+    const column = (title) => rows.map((row) => row[rows[0].indexOf(title)]);
+    assert.equal(column('Sales').at(-1), sales);
+    assert.equal(column('Sales').at(-1), (totals.salesCents - totals.refundCents) / 100);
+    assert.equal(column('Refunds (already taken off sales)').at(-1) ?? 0, totals.refundCents / 100);
+    assert.equal(column('Not paid').at(-1) || null, notPaid);
+  }
+  const rows = await download('orders', today);
+  assert.equal(rows.find((row) => row[1] === cancelled.number)[7], 0);
+  assert.equal(rows.find((row) => row[1] === unpaid.number)[8], 9);
+});
+
+test('a text in an Excel file is never a formula, and strange signs do not break it', () => {
+  const strange = ['=1+1', '<b>&"\'', 'two\nlines', 'bad\u0000\uD800sign', '😀'];
+  const file = makeExcel({ name: 'A & B', columns: ['a', 'b', 'c', 'd', 'e'], rows: [strange] });
+  assert.deepEqual(readExcel(file)[1], ['=1+1', '<b>&"\'', 'two\nlines', 'badsign', '😀']);
+  assert.ok(!unzip(file, 'xl/sheet.xml').includes('<f>'));
 });
