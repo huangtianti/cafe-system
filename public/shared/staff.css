@@ -6,7 +6,7 @@
   align-items: center;
   gap: 8px 16px;
   padding: 14px 28px 10px;
-  background: var(--page);
+  background: var(--card);
 }
 .top-bar .cafe { font-weight: 600; font-size: 1.1rem; }
 .top-bar .logo { height: 40px; border-radius: 10px; }
@@ -19,7 +19,7 @@
 .screens > * { display: grid; place-items: center; min-height: 44px; padding: 2px 16px; border: 0; border-radius: 999px; color: inherit; font-weight: 500; text-decoration: none; }
 .top-bar .screens .button { background: none; font-weight: 500; }
 .screens a:hover, .top-bar .screens .button:hover { background: var(--soft); }
-.screens [aria-current] { background: var(--soft); font-weight: 600; }
+.screens [aria-current], .screens a[aria-current]:hover { background: var(--tint); color: var(--brand-text); font-weight: 600; }
 .table-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
 .table-links .button { display: grid; place-items: center; color: inherit; text-align: center; text-decoration: none; }
 
@@ -54,7 +54,7 @@ main h1 { margin-bottom: 8px; font-size: 2.3rem; letter-spacing: -0.02em; line-h
   display: flex;
   gap: 4px;
   padding: 0 18px;
-  background: var(--page);
+  background: var(--card);
   border-bottom: 1px solid var(--line);
   overflow-x: auto;
 }
@@ -67,7 +67,7 @@ main h1 { margin-bottom: 8px; font-size: 2.3rem; letter-spacing: -0.02em; line-h
   text-decoration: none;
 }
 .sections a:hover { color: var(--ink); }
-.sections a[aria-current] { border-color: var(--ink); color: var(--ink); }
+.sections a[aria-current] { border-color: var(--brand-line); color: var(--ink); font-weight: 600; }
 .sections a:focus-visible { outline-offset: -3px; }
 .sections .space { flex: 1; }
 

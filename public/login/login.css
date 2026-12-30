@@ -1,6 +1,6 @@
 /* One column in the middle of a quiet page. */
 body { min-height: 100vh; min-height: 100dvh; display: grid; align-items: center; }
-main { width: 100%; max-width: 440px; margin: 0 auto; padding: 24px 24px 48px; }
+main { width: min(440px, 100% - 32px); margin: 24px auto; padding: 20px 28px 32px; border: 1px solid var(--line); border-top: 8px solid var(--brand-line); border-radius: 26px; background: var(--card); box-shadow: var(--shadow); }
 main h1 { min-height: 1.5em; margin-top: 36px; font-size: 2.3rem; letter-spacing: -0.02em; line-height: 1.5; }
 :lang(km) main h1 { letter-spacing: 0; }
 .subtitle { color: var(--quiet); }

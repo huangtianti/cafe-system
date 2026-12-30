@@ -4,11 +4,11 @@
 
 .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; align-items: start; max-width: none; padding: 24px 28px; }
 .column > h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 1.25rem; }
-.column > h2 .count { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-variant-numeric: tabular-nums; }
+.column > h2 .count { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--brand-text); font-variant-numeric: tabular-nums; }
 .column .empty { padding: 18px; border: 1px dashed var(--field); border-radius: 18px; color: var(--quiet); }
 
-.ticket { margin-bottom: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
-.ticket-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 16px 4px; }
+.ticket { margin-bottom: 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+.ticket-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--soft); }
 .number { font-size: 1.7rem; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .table { flex: 1; font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .minutes { color: var(--quiet); font-variant-numeric: tabular-nums; }
