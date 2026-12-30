@@ -4,15 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cafe</title>
+  <script src="/shared/theme.js"></script>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="login.css">
   <script type="module" src="login.js"></script>
+  <script type="module" src="/shared/theme-button.js"></script>
 </head>
 <body>
-  <div class="krama"></div>
   <main>
-    <div class="language"></div>
+    <div class="settings">
+      <div class="language"></div>
+      <button class="theme" type="button"></button>
+    </div>
     <img class="logo" data-cafe-logo alt="" hidden>
     <h1 data-cafe-name></h1>
     <p class="subtitle" data-text="staffLogin"></p>

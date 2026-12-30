@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cashier</title>
+  <script src="/shared/theme.js"></script>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shared/base.css">
   <link rel="stylesheet" href="/shared/staff.css">
@@ -13,10 +14,10 @@
   <link rel="stylesheet" href="cashier.css">
   <script type="module" src="/shared/staff.js"></script>
   <script type="module" src="cashier.js"></script>
+  <script type="module" src="/shared/theme-button.js"></script>
 </head>
 <body>
   <header>
-    <div class="krama krama-strip"></div>
     <div class="top-bar">
       <img class="logo" data-cafe-logo alt="" hidden>
       <span class="cafe" data-cafe-name></span>
@@ -24,6 +25,7 @@
       <button class="button sound" id="sound" type="button" data-text="turnOnSound" hidden></button>
       <span class="space"></span>
       <div class="language"></div>
+      <button class="theme" type="button"></button>
       <span id="staff-name"></span>
       <button class="button" id="log-out" type="button" data-text="logOut"></button>
     </div>

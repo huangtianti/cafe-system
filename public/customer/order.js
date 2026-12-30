@@ -54,9 +54,9 @@ function draw() {
     sent && element('a', { class: 'back', href: `/t/${sent.tableCode}` }, `← ${text('backToMenu')}`),
     element('h1', {}, text('orderNumber', { number: order.number })),
     element('p', { class: 'where' }, tableTitle({ name: order.tableName, isTakeaway })),
-    // The krama gets longer with each step.
+    // The bar gets longer with each step.
     status !== 'cancelled' && element('div', { 'aria-hidden': 'true' },
-      element('div', { class: 'progress' }, element('div', { class: `krama step-${step + 1}` })),
+      element('div', { class: 'progress' }, element('div', { class: `step-${step + 1}` })),
       element('div', { class: 'step-names' }, STEP_NAMES.map((name, place) => (
         element('span', { class: place <= step && 'is-done' }, text(name)))))),
     element('div', { class: 'status', role: 'status' },

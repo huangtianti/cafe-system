@@ -106,14 +106,14 @@ const itemRow = (item) => element('li', {},
   element('button', { class: 'item', type: 'button', disabled: item.isSoldOut, onclick: () => openItem(menu, item, addToCart) },
     item.photoUrl
       ? element('img', { src: item.photoUrl, alt: '', loading: 'lazy', width: 104, height: 104 })
-      : element('span', { class: 'photo krama' }),
+      : element('span', { class: 'photo' }, nameOf(item).slice(0, 1)),
     element('span', { class: 'names' },
       element('strong', {}, nameOf(item)),
       element('small', {}, otherNameOf(item)),
       element('span', { class: 'price' },
         element('strong', {}, formatUsd(item.priceCents)), ' ',
-        element('small', {}, formatRiel(centsToRiel(item.priceCents, menu.exchangeRate))))),
-    item.isSoldOut && element('span', { class: 'sold-out' }, text('soldOut'))));
+        element('small', {}, formatRiel(centsToRiel(item.priceCents, menu.exchangeRate))),
+        item.isSoldOut && element('span', { class: 'sold-out' }, text('soldOut'))))));
 
 // ---- Cart ----
 

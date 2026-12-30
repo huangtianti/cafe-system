@@ -20,7 +20,7 @@ try {
   document.querySelector('#cards').append(...tables
     .filter((table) => !onlyId || table.id === onlyId)
     .map((table) => element('section', { class: 'card' },
-      element('div', { class: 'krama' }),
+      element('div', { class: 'band' }),
       element('div', { class: 'cafe' }, cafe.nameKm, element('br'), cafe.nameEn),
       element('div', { class: 'table-name' },
         cardTitle(table)),

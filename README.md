@@ -162,6 +162,8 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 | `public/shared/staff.js` | The top bar of the staff screens, with the links between them |
 | `public/shared/customer-view.js` | Lets staff look at the customer's pages |
 | `public/shared/message.js` | The short messages at the bottom of the screen |
+| `public/shared/base.css` | Colors for light and dark mode, and the parts that every screen uses |
+| `public/shared/theme.js`, `theme-button.js` | Remember and switch dark mode |
 | `public/shared/order-line.js` | Option rules and the price of one order line, used by the server and the phone |
 | `public/customer` | The menu and the order status page |
 | `public/cashier`, `public/kitchen` | The staff screens for orders |
@@ -174,6 +176,7 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 ## Common changes
 
 - **Change a word on a screen:** edit `public/shared/words.js`, in both languages.
+- **Change a color of the light or dark mode:** edit the list at the top of `public/shared/base.css`. Use its names, such as `var(--card)`, in the other `.css` files.
 - **Change the database:** add a new file, such as `db/migrations/007_customer_name.sql`. Never edit a file that has already run.
 - **Change the login or order limits:** edit `loginLimits` or `orderLimits` in `src/middleware/security.js`.
 - **Change the Telegram message:** edit `orderMessage` in `src/services/telegram.js`.
