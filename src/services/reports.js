@@ -2,7 +2,9 @@
 //
 // Money belongs to the day it was paid. A refund belongs to the day it was
 // given back, so the money of an old day never changes.
+import { words } from '../../public/shared/words.js';
 import { checkDate, UserError } from './checks.js';
+import { makeExcel } from './excel.js';
 
 const MAX_DAYS = 366;
 
@@ -110,47 +112,70 @@ async function readCancelled(pool, period) {
   return rows;
 }
 
-// ---- CSV files for Excel ----
+// ---- Files for Excel, in the language of the owner's screen ----
 
-const dollars = (cents) => (cents / 100).toFixed(2);
+const wordsFor = (query) => words[query.lang === 'km' ? 'km' : 'en'];
+const usdOrEmpty = (cents) => (cents === 0 ? null : { usd: cents });
 
-export async function makeOrdersCsv(pool, query) {
+// The orders of the period, and older orders that were paid or refunded in it.
+// "sales" is the money of the period: payments, without refunds. So the total
+// is the same as "Sales" on the reports screen.
+export async function makeOrdersFile(pool, query) {
+  const word = wordsFor(query);
   const { rows } = await pool.query(
-    `SELECT o.day::text, o.number, to_char(o.created_at, 'HH24:MI') AS time, o.table_name, o.status,
-            o.total_cents, o.discount_cents, o.discount_reason, o.exchange_rate, o.cancel_reason,
-            p.method, p.day::text AS paid_day, p.taken_by,
-            (SELECT COALESCE(sum(r.amount_cents), 0)::int FROM refunds r WHERE r.order_id = o.id) AS refund_cents
-     FROM orders o LEFT JOIN payments p ON p.id = o.payment_id
-     WHERE o.day BETWEEN $1 AND $2 ORDER BY o.id`,
+    `SELECT * FROM (
+       SELECT o.id, o.day::text, o.number, to_char(o.created_at, 'HH24:MI') AS time, o.table_name, o.is_takeaway,
+              o.status, o.total_cents, o.discount_cents, o.discount_reason, o.exchange_rate, o.cancel_reason,
+              p.method, p.day::text AS paid_day, p.taken_by, o.day BETWEEN $1 AND $2 AS is_new,
+              COALESCE(p.day BETWEEN $1 AND $2, false) AS is_paid_now, r.paid_cents, r.refund_cents, r.is_moved
+       FROM orders o LEFT JOIN payments p ON p.id = o.payment_id
+       CROSS JOIN LATERAL (
+         -- A refund takes back an older payment, so that payment counts here too.
+         SELECT COALESCE(sum(f.amount_cents) FILTER (WHERE q.day BETWEEN $1 AND $2), 0)::int AS paid_cents,
+                COALESCE(sum(f.amount_cents) FILTER (WHERE f.day BETWEEN $1 AND $2), 0)::int AS refund_cents,
+                COALESCE(bool_or(q.day BETWEEN $1 AND $2 OR f.day BETWEEN $1 AND $2), false) AS is_moved
+         FROM refunds f JOIN payments q ON q.id = f.payment_id WHERE f.order_id = o.id
+       ) AS r
+     ) AS all_orders
+     WHERE is_new OR is_paid_now OR is_moved ORDER BY id`,
     checkPeriod(query),
   );
-  return toCsv([
-    ['Day', 'Order', 'Time', 'Table', 'Status', 'Price USD', 'Discount USD', 'Total USD', 'Riel for 1 USD', 'Paid',
-      'Paid on', 'Taken by', 'Refunded USD', 'Discount reason', 'Cancel reason'],
-    ...rows.map((order) => [
-      order.day, order.number, order.time, order.table_name, order.status,
-      dollars(order.total_cents + order.discount_cents), dollars(order.discount_cents), dollars(order.total_cents),
-      order.exchange_rate, order.method ?? 'no', order.paid_day ?? '', order.taken_by ?? '',
-      dollars(order.refund_cents), order.discount_reason, order.cancel_reason,
+  const isUnpaid = (order) => !order.method && order.status !== 'cancelled';
+  return makeExcel({
+    name: word.fileOrders,
+    columns: [word.day, word.order, word.time, word.table, word.status, word.priceUsd, word.discount, word.sales,
+      word.notPaid, word.payment, word.paidOn, word.takenBy, word.refundsTakenOff, word.discountReason,
+      word.cancelReason, word.rielForDollar],
+    rows: rows.map((order) => [
+      { date: order.day }, order.number, { time: order.time },
+      order.is_takeaway ? word.takeaway : word.tableNumber.replace('{name}', () => order.table_name),
+      word[order.status === 'waiting' ? 'status_waiting_staff' : `status_${order.status}`],
+      { usd: order.total_cents + order.discount_cents }, usdOrEmpty(-order.discount_cents),
+      { usd: (order.is_paid_now ? order.total_cents : 0) + order.paid_cents - order.refund_cents },
+      isUnpaid(order) ? { usd: order.total_cents } : null,
+      order.method && word[order.method], order.paid_day && { date: order.paid_day }, order.taken_by,
+      usdOrEmpty(order.refund_cents), order.discount_reason, order.cancel_reason, order.exchange_rate,
     ]),
-  ]);
+    totals: [[word.total, null, null, null, null, null, null, { sum: true }, { sum: true },
+      null, null, null, { sum: true }, null, null, null]],
+  });
 }
 
-export async function makeItemsCsv(pool, query) {
-  const items = await readItems(pool, checkPeriod(query));
-  return toCsv([
-    ['Item', 'Item in Khmer', 'Sold', 'Sales USD before discounts'],
-    ...items.map((item) => [item.nameEn, item.nameKm, item.quantity, dollars(item.totalCents)]),
-  ]);
-}
-
-export function toCsv(rows) {
-  const cell = (value) => {
-    let text = String(value);
-    // Excel runs a text that starts with one of these as a formula. The ' stops it.
-    if (typeof value === 'string' && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
-    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-  };
-  // The first character tells Excel that the file has Khmer letters (UTF-8).
-  return `\uFEFF${rows.map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`;
+export async function makeItemsFile(pool, query) {
+  const word = wordsFor(query);
+  const period = checkPeriod(query);
+  const [items, discounts] = await Promise.all([readItems(pool, period), readDiscounts(pool, period)]);
+  const allCents = items.reduce((sum, item) => sum + item.totalCents, 0);
+  return makeExcel({
+    name: word.fileItems,
+    columns: [word.nameKm, word.nameEn, word.sold, word.priceUsd],
+    rows: items.map((item) => [item.nameKm, item.nameEn, item.quantity, { usd: item.totalCents }]),
+    totals: [
+      [word.total, null, { sum: true }, { sum: true }],
+      ...(discounts.totalCents > 0 ? [
+        [word.discounts, null, null, { usd: -discounts.totalCents }],
+        [word.afterDiscounts, null, null, { usd: allCents - discounts.totalCents }],
+      ] : []),
+    ],
+  });
 }

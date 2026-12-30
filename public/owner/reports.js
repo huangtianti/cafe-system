@@ -1,7 +1,7 @@
 // Owner: sales of a day or a month, with files for Excel.
 import { api } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
-import { nameOf, text } from '/shared/language.js';
+import { getLanguage, nameOf, text } from '/shared/language.js';
 import { formatRiel, formatUsd } from '/shared/money.js';
 import { orderTable } from '/shared/tickets.js';
 
@@ -82,8 +82,8 @@ export function draw(report, reload) {
     element('section', { class: 'files' },
       element('h2', {}, text('excelFiles')),
       ['orders', 'items'].map((name) => element('a', {
-        class: 'button', href: `/api/owner/reports/${name}.csv?${query()}`, download: true,
-      }, text(`csv_${name}`)))),
+        class: 'button', href: `/api/owner/reports/${name}.xlsx?${query()}&lang=${getLanguage()}`, download: true,
+      }, text(`download_${name}`)))),
   ].filter(Boolean);
 }
 
