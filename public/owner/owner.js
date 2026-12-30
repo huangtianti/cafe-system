@@ -47,7 +47,7 @@ function openSection() {
   for (const link of document.querySelectorAll('.sections a')) {
     const isOpen = link.getAttribute('href') === `#${sectionName()}`;
     link.toggleAttribute('aria-current', isOpen);
-    if (isOpen) link.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (isOpen) link.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   load();
 }
