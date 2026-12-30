@@ -6,7 +6,7 @@ import { formatRiel, formatUsd } from '/shared/money.js';
 import { orderTable } from '/shared/tickets.js';
 
 // Dates are texts such as 2026-12-31. All of them mean a day in Phnom Penh.
-const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Phnom_Penh' });
+export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Phnom_Penh' });
 const moveDays = (day, days) => {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
@@ -57,7 +57,8 @@ export function draw(report, reload) {
           day = event.target.value;
           reload();
         } }),
-      step('›', 'later', 1)),
+      step('›', 'later', 1),
+      day !== today() && button(text('today'), show(() => { day = today(); }))),
 
     element('section', { class: 'block sales' },
       element('div', { class: 'sales-main' },
@@ -69,7 +70,7 @@ export function draw(report, reload) {
         totals.refundCents > 0 && fact('refunds', `−${formatUsd(totals.refundCents)}`),
         discounts.count > 0 && fact('discounts', `${discounts.count}, −${formatUsd(discounts.totalCents)}`),
         fact('cashIn', `${formatUsd(cash.usdCents)}, ${formatRiel(cash.riel)}`)),
-      element('p', { class: 'help' }, text('cashInHelp'))),
+      element('details', {}, element('summary', {}, text('aboutNumbers')), element('p', { class: 'help' }, text('cashInHelp')))),
 
     table('bestSellers', ['item', 'sold', 'sales'], bestSellers.map((item) => (
       [nameOf(item), item.quantity, formatUsd(item.totalCents)]))),

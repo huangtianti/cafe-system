@@ -155,9 +155,12 @@ function cashForm({ totalCents, exchangeRate, pay }) {
     element('div', {}, element('label', { for: 'cash-usd' }, text('dollarsReceived')), usd),
     element('div', {}, element('label', { for: 'cash-riel' }, text('rielReceived')), riel)),
   element('div', { class: 'suggestions' },
-    fill(`${allRiel} ៛`, '', allRiel),
+    fill(text('exactly', { amount: formatUsd(totalCents) }), (totalCents / 100).toFixed(2), ''),
+    fill(text('exactly', { amount: `${allRiel} ៛` }), '', allRiel),
     [500, 1000, 2000, 5000].filter((cents) => cents >= totalCents)
-      .map((cents) => fill(`$${cents / 100}`, String(cents / 100), ''))),
+      .map((cents) => fill(`$${cents / 100}`, String(cents / 100), '')),
+    [10_000, 20_000, 50_000, 100_000].filter((notes) => notes > centsToRiel(totalCents, exchangeRate)).slice(0, 2)
+      .map((notes) => fill(formatRiel(notes), '', notes.toLocaleString('en-US')))),
   changeBox,
   confirm);
   draw();

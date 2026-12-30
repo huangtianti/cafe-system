@@ -3,6 +3,7 @@
 import { api, makeRequestKey } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
 import { openItem, stepper } from '/shared/item-sheet.js';
+import { showDoneLater } from '/shared/message.js';
 import { nameOf, onLanguage, otherNameOf, text } from '/shared/language.js';
 import { centsToRiel, discountOf, formatRiel, formatUsd } from '/shared/money.js';
 import { MAX_NOTE, MAX_QUANTITY, readLine } from '/shared/order-line.js';
@@ -51,7 +52,8 @@ function draw() {
         oninput: (event) => { words = event.target.value; drawTiles(); },
       }),
       element('div', { id: 'tiles' })),
-    element('form', { class: 'order', id: 'order', onsubmit: send }));
+    element('form', { class: 'order', id: 'order', onsubmit: send }),
+    element('button', { type: 'button', class: 'button button-main', id: 'to-order', onclick: () => document.querySelector('#order').scrollIntoView() }));
   drawTiles();
   drawOrder();
 }
@@ -119,11 +121,16 @@ function drawOrder() {
   const canSend = lines.length > 0 && lines.every((line) => describe(line).totalCents !== undefined);
 
   document.querySelector('#order').replaceChildren(...[
-    element('label', { for: 'table' }, text('tableOrTakeaway')),
-    element('select', { id: 'table', onchange: (event) => { tableId = Number(event.target.value) || null; problem = ''; drawOrder(); } },
-      element('option', { value: '' }, text('chooseTable')),
-      menu.tables.map((table) => (
-        element('option', { value: table.id, selected: table.id === tableId }, tableTitle(table))))),
+    element('fieldset', {},
+      element('legend', {}, text('tableOrTakeaway')),
+      element('div', { class: 'choices table-choices' }, menu.tables.map((table) => element('label', {},
+        element('input', { type: 'radio', name: 'table', checked: table.id === tableId, onchange: () => {
+          tableId = table.id;
+          if (problem !== 'chooseTable') return;
+          problem = '';
+          drawOrder();
+        } }),
+        table.isTakeaway ? tableTitle(table) : table.name)))),
     lines.length === 0 && element('p', { class: 'help empty-order' }, text('emptyOrder')),
     element('ul', { class: 'order-lines' }, lines.map(orderLine)),
     element('div', { class: 'note' },
@@ -137,8 +144,15 @@ function drawOrder() {
       element('strong', {}, formatUsd(totalCents)),
       element('small', {}, formatRiel(centsToRiel(totalCents, order?.exchangeRate ?? menu.exchangeRate)))),
     element('p', { class: 'problem', role: 'alert' }, problem && text(problem)),
-    element('button', { class: 'button button-main', id: 'send', disabled: !canSend }, text(order ? 'saveChanges' : 'sendToKitchen')),
+    element('button', { class: 'button button-main send', disabled: !canSend }, text(order ? 'saveChanges' : 'sendToKitchen')),
+    !order && element('button', { class: 'button send', value: 'pay', disabled: !canSend }, text('sendAndPay')),
   ].filter(Boolean));
+
+  // On a phone the order is below the menu. This button goes there.
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const jump = document.querySelector('#to-order');
+  jump.hidden = count === 0;
+  jump.textContent = `${text('seeOrder')} (${count})  ${formatUsd(totalCents)}`;
 }
 
 function orderLine(line) {
@@ -162,7 +176,8 @@ async function send(event) {
   event.preventDefault();
   problem = tableId ? '' : 'chooseTable';
   if (problem) return drawOrder();
-  document.querySelector('#send').disabled = true;
+  const payNow = event.submitter?.value === 'pay';
+  for (const node of document.querySelectorAll('.send')) node.disabled = true;
 
   const body = {
     tableId,
@@ -171,9 +186,14 @@ async function send(event) {
     lines: lines.map(({ saved, ...line }) => (saved ? { id: saved.id, quantity: line.quantity } : line)),
   };
   try {
-    if (order) await api(`/api/staff/orders/${order.id}`, { method: 'PUT', body: { ...body, version: order.version } });
-    else await api('/api/staff/orders', { method: 'POST', body: { ...body, requestKey } });
-    location.replace('/cashier/');
+    if (order) {
+      await api(`/api/staff/orders/${order.id}`, { method: 'PUT', body: { ...body, version: order.version } });
+      showDoneLater('saved');
+      return location.replace('/cashier/');
+    }
+    const { code, number } = await api('/api/staff/orders', { method: 'POST', body: { ...body, requestKey } });
+    showDoneLater('orderSent', { number });
+    location.replace(payNow ? `/cashier/?pay=${code}` : '/cashier/');
   } catch (error) {
     problem = error.message;
     if (problem === 'menu_changed') menu = await api('/api/staff/menu').catch(() => menu);

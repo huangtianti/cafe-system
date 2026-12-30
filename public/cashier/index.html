@@ -20,19 +20,15 @@
     <div class="top-bar">
       <img class="logo" data-cafe-logo alt="" hidden>
       <span class="cafe" data-cafe-name></span>
-      <span class="role" data-text="cashier"></span>
+      <nav class="screens" id="screens"></nav>
       <button class="button sound" id="sound" type="button" data-text="turnOnSound" hidden></button>
       <span class="space"></span>
-      <nav class="role-links" id="other-screens" hidden>
-        <a href="/owner/" data-text="owner"></a>
-        <a href="/kitchen/" data-text="kitchen"></a>
-      </nav>
       <div class="language"></div>
       <span id="staff-name"></span>
       <button class="button" id="log-out" type="button" data-text="logOut"></button>
     </div>
     <nav class="sections">
-      <a href="#open" data-text="openOrders"></a>
+      <a href="#open"><span data-text="openOrders"></span> <span class="count is-waiting" id="waiting-count" hidden></span></a>
       <a href="#unpaid"><span data-text="unpaidOrders"></span> <span class="count" id="unpaid-count"></span></a>
       <a href="#day" data-text="allOrders"></a>
       <span class="space"></span>

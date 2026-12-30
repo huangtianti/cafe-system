@@ -1,7 +1,7 @@
 // Owner: option groups, such as Size (Small, Large) or Sugar (0%, 50%, 100%).
 import { api } from '/shared/api.js';
 import { button, element } from '/shared/dom.js';
-import { moneyInput, openForm, readMoney } from '/shared/form.js';
+import { fillNames, moneyInput, nameFields, openForm, readMoney } from '/shared/form.js';
 import { nameOf, otherNameOf, text } from '/shared/language.js';
 import { formatUsd } from '/shared/money.js';
 
@@ -38,8 +38,7 @@ function editGroup(group, items, reload) {
   openForm({
     title: text(group ? 'editGroup' : 'addGroup'),
     fields: [
-      { name: 'nameKm', label: text('nameKm'), lang: 'km' },
-      { name: 'nameEn', label: text('nameEn'), lang: 'en' },
+      ...nameFields(),
       { name: 'rule', type: 'select', label: text('rule'),
         choices: ['ruleMustOne', 'ruleMayOne', 'ruleMayMany'].map((rule) => ({ value: rule, label: text(rule) })) },
       { name: 'options', type: 'custom', label: text('choices'), build: buildChoices },
@@ -47,7 +46,7 @@ function editGroup(group, items, reload) {
     values: group ? { ...group, rule: ruleOf(group) } : { rule: 'ruleMustOne' },
     async save({ rule, ...values }) {
       const body = {
-        ...values,
+        ...fillNames(values),
         minChoices: rule === 'ruleMustOne' ? 1 : 0,
         maxChoices: rule === 'ruleMayMany' ? values.options.length : 1,
       };
@@ -84,8 +83,8 @@ function buildChoices(options = [{}, {}], badField) {
       node: element('div', { class: 'choice-row' }, nameKm, nameEn, extra, remove),
       nameKm,
       read() {
-        if (!nameKm.value.trim() || !nameEn.value.trim()) throw badField();
-        return { id: option.id, nameKm: nameKm.value, nameEn: nameEn.value, extraCents: readMoney(extra, 'options') };
+        if (!nameKm.value.trim() && !nameEn.value.trim()) throw badField();
+        return { id: option.id, ...fillNames({ nameKm: nameKm.value, nameEn: nameEn.value }), extraCents: readMoney(extra, 'options') };
       },
     };
     rows.push(row);

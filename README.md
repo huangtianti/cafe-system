@@ -15,9 +15,9 @@ GitHub Codespaces gives you a computer in the browser that already has Docker.
 
 Keep port 3000 **private**, because this password is written here. Stop the codespace when you finish, because running time uses your free monthly hours: go to <https://github.com/codespaces>, press **...**, then **Stop codespace**.
 
-**Try the customer menu:** log in as `demo-owner`, open **Tables**, then press **Open menu** on a table. To use your phone, scan the QR code on that page with the phone's camera. Port 3000 is private, so GitHub asks you to log in on the phone first. Use the same GitHub account.
+**Try the customer menu:** log in as `demo-owner`, press **Customer** at the top, then choose a table. It opens in a new tab, with a **Back to my screen** button. To use your phone, open **Tables and QR codes** and scan a QR code with the phone's camera. Port 3000 is private, so GitHub asks you to log in on the phone first. Use the same GitHub account.
 
-**Try the staff screens:** the owner can open **Cashier** and **Kitchen** from the top menu. To see all screens work together, open each one in its own browser tab.
+**Try the staff screens:** the owner can press **Cashier** and **Kitchen** at the top of every screen. To see the customer's page of one order, press **Details** on the order, then **See the customer's page**. To see all screens work together, open each one in its own browser tab.
 
 **Get a new version:** open your codespace again, then run these two lines in the terminal. Your data stays.
 
@@ -141,7 +141,7 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 8. **Orders:** the phone sends only item numbers, options, quantities and notes. `src/services/orders.js` counts the price again from the database and saves a copy of all names and prices. It refuses the order if the total on the phone was different, so the customer never pays a surprise price.
 9. **Order status:** a customer's order goes `waiting` → `new` (accepted) → `preparing` → `ready` → `served`. A cashier's own order starts at `new`. The allowed steps are in `NEXT_STATUS` in `src/services/staff-orders.js`. The customer's page asks for news every 5 seconds.
 10. **Cashier and kitchen:** `public/shared/board.js` asks for the open orders every 3 seconds and plays the sound. Each order has a version number that goes up with every change. If two people change the same order, the second one is told to look again.
-11. **Discounts and cancelled orders** need a reason, and both are written in the owner's activity log. The owner sets the largest cashier discount in Cafe details.
+11. **Discounts and cancelled orders** need a reason, and both are written in the owner's activity log. The owner sets the largest cashier discount in Cafe settings.
 12. **Payments:** the cashier types the dollars and riel, and the screen shows the change. The server counts it again in `src/services/payments.js` with `changeFor` from `public/shared/money.js`. A payment can pay for several orders of one table. For KHQR, the cashier checks the bank app and confirms by hand.
 13. **Paid orders** cannot be edited or discounted. Only the owner can cancel one (this saves a refund) or undo a wrong payment.
 14. **Reports:** money belongs to the day it was paid, and a refund to the day it was given back. So the sales of an old day never change.
@@ -159,6 +159,9 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 | `public/shared/words.js` | All English and Khmer text |
 | `public/shared/form.js` | Draws all pop-up forms. The screens only list their fields. |
 | `public/shared/money.js` | Money rules, used by the server and the screens |
+| `public/shared/staff.js` | The top bar of the staff screens, with the links between them |
+| `public/shared/customer-view.js` | Lets staff look at the customer's pages |
+| `public/shared/message.js` | The short messages at the bottom of the screen |
 | `public/shared/order-line.js` | Option rules and the price of one order line, used by the server and the phone |
 | `public/customer` | The menu and the order status page |
 | `public/cashier`, `public/kitchen` | The staff screens for orders |
@@ -174,7 +177,7 @@ After a restore, everybody logs in again. A backup holds sales and password hash
 - **Change the database:** add a new file, such as `db/migrations/007_customer_name.sql`. Never edit a file that has already run.
 - **Change the login or order limits:** edit `loginLimits` or `orderLimits` in `src/middleware/security.js`.
 - **Change the Telegram message:** edit `orderMessage` in `src/services/telegram.js`.
-- **Change the cafe's name, color, logo or exchange rate:** use Cafe details on the owner screen.
+- **Change the cafe's name, color, logo or exchange rate:** use Cafe settings on the owner screen.
 - **Add a payment API later:** check the bank's message in a new file, then save the payment with `savePayment` in `src/services/payments.js`.
 - **Add a field to a form:** add it to the `fields` list in the section file, check it in the file in `src/services`, and add a column with a new migration.
 

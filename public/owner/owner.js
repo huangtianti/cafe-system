@@ -7,6 +7,7 @@
 import { button, element } from '/shared/dom.js';
 import { onLanguage, text } from '/shared/language.js';
 import * as cafe from './cafe.js';
+import * as home from './home.js';
 import * as log from './log.js';
 import * as menu from './menu.js';
 import * as options from './options.js';
@@ -14,12 +15,12 @@ import * as reports from './reports.js';
 import * as staff from './staff.js';
 import * as tables from './tables.js';
 
-const sections = { menu, options, tables, staff, reports, cafe, log };
+const sections = { home, menu, options, tables, staff, reports, cafe, log };
 const container = document.querySelector('#section');
 
 let shown = null; // { section, data }
 
-const sectionName = () => (location.hash.slice(1) in sections ? location.hash.slice(1) : 'menu');
+const sectionName = () => (location.hash.slice(1) in sections ? location.hash.slice(1) : 'home');
 
 function draw() {
   if (shown) container.replaceChildren(...shown.section.draw(shown.data, load));
@@ -52,5 +53,9 @@ function openSection() {
 }
 
 addEventListener('hashchange', openSection);
+// Coming back from another tab: the numbers of today may be different.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && sectionName() === 'home') load();
+});
 onLanguage(draw);
 openSection();

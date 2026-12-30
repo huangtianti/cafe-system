@@ -4,10 +4,12 @@ import { button, element } from '/shared/dom.js';
 import { nameOf, onLanguage, text } from '/shared/language.js';
 import { centsToRiel, formatRiel, formatUsd } from '/shared/money.js';
 import { tableTitle } from '/shared/tickets.js';
-import './owner-link.js';
+import './staff-bar.js';
 import { readSentOrders } from './phone.js';
 
 const STEPS = ['waiting', 'new', 'preparing', 'ready', 'served'];
+// The words under the bar. "Served" fills the bar, and needs no word of its own.
+const STEP_NAMES = ['stepSent', 'status_new', 'status_preparing', 'status_ready'];
 const FIVE_SECONDS = 5000;
 
 const orderCode = location.pathname.split('/')[2];
@@ -53,8 +55,10 @@ function draw() {
     element('h1', {}, text('orderNumber', { number: order.number })),
     element('p', { class: 'where' }, tableTitle({ name: order.tableName, isTakeaway })),
     // The krama gets longer with each step.
-    status !== 'cancelled' && element('div', { class: 'progress', 'aria-hidden': 'true' },
-      element('div', { class: `krama step-${step + 1}` })),
+    status !== 'cancelled' && element('div', { 'aria-hidden': 'true' },
+      element('div', { class: 'progress' }, element('div', { class: `krama step-${step + 1}` })),
+      element('div', { class: 'step-names' }, STEP_NAMES.map((name, place) => (
+        element('span', { class: place <= step && 'is-done' }, text(name)))))),
     element('div', { class: 'status', role: 'status' },
       element('p', { class: 'status-name' }, text(`status_${status}`)),
       element('p', {}, text(helpKey))),
