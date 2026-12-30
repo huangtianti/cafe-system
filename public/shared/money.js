@@ -28,7 +28,7 @@ export function changeFor({ totalCents, usdCents, riel, exchangeRate, useDollars
   return { usdCents: dollarNotes * 100, riel: Math.max(0, rielBack(dollarNotes)) };
 }
 
-export const formatUsd = (cents) => `$${(cents / 100).toFixed(2)}`;
+export const formatUsd = (cents) => `${cents < 0 ? '−' : ''}$${(Math.abs(cents) / 100).toFixed(2)}`;
 
 export const formatRiel = (riel) => `${riel.toLocaleString('en-US')} ៛`;
 

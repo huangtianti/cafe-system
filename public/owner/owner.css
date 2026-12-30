@@ -49,8 +49,8 @@ main { max-width: 1040px; padding: 28px 20px 80px; }
 a.button { display: inline-grid; place-items: center; color: inherit; text-decoration: none; }
 
 /* Reports. */
-.two-choices { display: flex; gap: 6px; }
-.two-choices .button[aria-pressed='true'] { border-color: var(--brand-line); background: var(--brand); color: var(--on-brand); }
+.choices { display: flex; gap: 6px; }
+.choices .button[aria-pressed='true'] { border-color: var(--brand-line); background: var(--brand); color: var(--on-brand); }
 .period { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
 .period strong { min-width: 6em; text-align: center; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .period input { min-height: 52px; padding: 6px 12px; border: 1px solid var(--field); border-radius: 14px; background: var(--card); }
@@ -67,6 +67,24 @@ a.button { display: inline-grid; place-items: center; color: inherit; text-decor
 .report th, .report td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .report tr:last-child td { border-bottom: 0; }
 .report :is(th, td):last-child { width: 7em; padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The sales chart: amounts on the left, bars on the right, dates below. */
+.chart-day { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; min-height: 3.6em; color: var(--quiet); }
+.chart-day strong { flex-basis: 100%; color: var(--ink); font-size: 1.6rem; font-weight: 600; line-height: 1.4; }
+.chart { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; margin: 16px 0 6px; color: var(--quiet); font-size: 0.85rem; line-height: 1.4; }
+.axis { display: flex; flex-direction: column; justify-content: space-between; text-align: right; font-variant-numeric: tabular-nums; }
+.axis span { height: 0; line-height: 0; }
+.plot { position: relative; display: flex; height: 240px; cursor: pointer; touch-action: pan-y; }
+.line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.line.is-zero { border-color: var(--field); }
+.column { position: relative; flex: 1; border-radius: 6px; }
+.column.is-chosen { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.bar { position: absolute; left: 50%; width: min(24px, 100% - 2px); translate: -50%; border-radius: 4px 4px 0 0; background: var(--brand-text); }
+[data-theme='dark'] .bar { background: color-mix(in srgb, var(--brand) 50%, #ffffff); } /* Also clear when the cafe's color is dark. */
+.bar.is-minus { border-radius: 0 0 4px 4px; background: var(--problem); }
+.dates { grid-column: 2; display: flex; text-align: center; }
+.dates span { flex: 1 1 0; min-width: 0; display: grid; justify-content: center; white-space: nowrap; }
+
 .files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .files h2 { flex-basis: 100%; font-size: 1.15rem; }
 .sales summary { min-height: 44px; padding-top: 8px; cursor: pointer; font-weight: 500; }
